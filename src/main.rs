@@ -29,6 +29,7 @@ const POLL_TIMEOUT: Duration = Duration::from_millis(200);
 
 fn main() -> Result<()> {
     install_panic_hook();
+    ui::init_theme();
 
     let mut terminal = init_terminal().context("failed to initialize the terminal")?;
     let result = run(&mut terminal);

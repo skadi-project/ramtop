@@ -38,3 +38,38 @@ Append-only journal of work on ramtop.
 - **Files:** `docs/PLAN.md`, `docs/wiki/*`, `README.md`
 - **Result / conclusion:** stage 1 ✅ confirmed by human.
 - **Next step:** stage commit, then stage 2 (theme).
+
+## [2026-12-01 03:52] Stage 1 — commit
+- **Type:** commit
+- **What was done:** stage commit `c6b56ba` — `feat(ui): add terminal skeleton with three-panel layout` (code + docs + wiki + README + founding documents). `git status` clean afterwards.
+- **Files:** 23 files (see commit).
+- **Result / conclusion:** stage 1 recorded in history.
+- **Next step:** stage 2 — theme: palette, gradient, formatting, color modes.
+
+## [2026-12-01 03:55] Stage 2 — Theme
+- **Type:** start
+- **What was done:** started stage 2 in PLAN.md (🔧). Planned: `ui/theme.rs` with the §3 palette, `ColorMode` (truecolor / 256-indexed / monochrome stub), `gradient()` with linear interpolation, nearest-256-color mapping, compact size formatting (`54G`/`799M`/`6.0M`), GiB/MiB one-decimal formatting, clock; apply theme to panels + explicit black background on the root area; unit tests for gradient and formatting.
+- **Files:** `src/ui/theme.rs` (new), `src/ui/panel.rs`, `src/ui/mod.rs`, `src/main.rs`.
+- **Result / conclusion:** implementation in progress.
+- **Next step:** implement, run tests/clippy, headless color-mode checks.
+
+## [2026-12-01 04:05] Stage 2 — self-check
+- **Type:** self-check
+- **What was done:** implemented `ui/theme.rs` (palette, ColorMode with truecolor/indexed/monochrome, `gradient()` linear interpolation, nearest-256 mapping, `format_compact`/`format_size`/`format_clock`); panels now use theme colors; explicit black background rendered on the root area; `init_theme()` called from `main`. Fixed one wrong test expectation (my arithmetic: 360061 s = "100:01:01", not "…:00") — code was correct. Runs: `cargo test` 7/7 ✅, `cargo clippy -- -D warnings` ✅, headless pty checks: truecolor SGR codes (`38;2;74;79;106` border, `38;2;224;64;64` hotkey) present with COLORTERM=truecolor ✅; indexed fallback uses `38;5;n` only (codes 103/167/240/252) without COLORTERM ✅; black background `48;2;0;0;0` present ✅; smoke test still 11/11 ✅.
+- **Files:** `src/ui/theme.rs` (new), `src/ui/panel.rs`, `src/ui/mod.rs`, `src/main.rs`; docs: `docs/wiki/modules/theme.md`, `docs/wiki/README.md`.
+- **Result / conclusion:** stage tasks complete, acceptance criterion (tests pass, theme colors render) met.
+- **Next step:** update journal/wiki statuses, submit stage 2 for review.
+
+## [2026-12-01 04:06] Stage 2 — submitted for review
+- **Type:** submitted for review
+- **What was done:** checkpoint issued to the human with verification steps (visual check in terminal, both color modes).
+- **Files:** —
+- **Result / conclusion:** awaiting human review.
+- **Next step:** on confirmation — status ✅, changelog, commit, stage 3 (data).
+
+## [2026-12-01 04:20] Stage 2 — confirmed
+- **Type:** confirmed
+- **What was done:** human confirmed stage 2. PLAN.md → ✅; wiki `modules/theme.md` → ✅; `wiki/README.md`, `overview.md` statuses; changelog entry; README capabilities extended (theme, gradient, truecolor fallback).
+- **Files:** `docs/PLAN.md`, `docs/wiki/*`, `README.md`
+- **Result / conclusion:** stage 2 ✅ confirmed by human.
+- **Next step:** stage commit, then stage 3 (data).

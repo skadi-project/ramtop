@@ -35,7 +35,7 @@
 - **Dependencies:** none
 
 ### Stage 2. Theme: palette, gradient, formatting
-- **Status:** ⬜ not started
+- **Status:** ✅ confirmed
 - **Goal:** Full color scheme per PROMT.md §3, linear interpolation gradient, number/size formatting, truecolor fallback.
 - **Tasks:** (checklist)
   - [ ] `ui/theme.rs`: all palette colors as `Color::Rgb`

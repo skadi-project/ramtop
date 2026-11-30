@@ -1,10 +1,11 @@
 //! UI rendering: layout of the three panels and the too-small guard.
 
 mod panel;
+mod theme;
 
 use ratatui::layout::{Alignment, Constraint, Layout, Rect};
 use ratatui::text::Line;
-use ratatui::widgets::Paragraph;
+use ratatui::widgets::{Block, Paragraph};
 use ratatui::Frame;
 
 use crate::app::{AppState, Panel};
@@ -14,12 +15,20 @@ use crate::app::{AppState, Panel};
 pub const MIN_WIDTH: u16 = 40;
 pub const MIN_HEIGHT: u16 = 10;
 
+/// Initializes the UI theme from the terminal capabilities; called once
+/// from `main` before the first frame.
+pub fn init_theme() {
+    theme::init(theme::detect_color_mode());
+}
+
 /// Draws one frame.
 ///
 /// The caller is the main loop: it invokes this only after an event or new
 /// data, so there are no idle frames.
 pub fn render(frame: &mut Frame, app: &AppState) {
     let area = frame.area();
+    // Explicit black background on every cell of the root area (PROMT.md §3).
+    frame.render_widget(Block::default().style(theme::root_style()), area);
     if area.width < MIN_WIDTH || area.height < MIN_HEIGHT {
         render_too_small(frame, area);
         return;
