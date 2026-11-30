@@ -1,0 +1,17 @@
+[package]
+name = "ramtop"
+version = "0.1.0"
+edition = "2021"
+description = "TUI monitor of RAM, swap and processes for Linux, in the style of btop++"
+
+[dependencies]
+ratatui = "0.29"
+crossterm = "0.28"
+unicode-width = "0.2"
+libc = "0.2"
+anyhow = "1"
+serde = { version = "1", features = ["derive"], optional = true }
+toml = { version = "0.8", optional = true }
+
+[features]
+config = ["serde", "toml"]

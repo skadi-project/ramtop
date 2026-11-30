@@ -1,0 +1,71 @@
+//! Application state shared between the event loop and the UI.
+
+use std::sync::atomic::AtomicU64;
+use std::sync::Arc;
+
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+use crate::data::Snapshot;
+use crate::event::AppEvent;
+
+/// Which of the three panels currently has keyboard focus.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Panel {
+    /// Memory graph panel (top).
+    Mem,
+    /// Memory usage panel (bottom left).
+    Usage,
+    /// Process table panel (bottom right).
+    Proc,
+}
+
+/// Mutable state of the whole application.
+pub struct AppState {
+    /// Panel that receives keyboard input (selection etc.).
+    pub focus: Panel,
+    /// Set when the main loop should exit.
+    pub quit: bool,
+    /// Update interval of the collector thread; changed at runtime by
+    /// `+`/`-` keys and title clicks (controls stage).
+    #[allow(dead_code)] // consumed by the controls stage
+    pub interval_ms: Arc<AtomicU64>,
+    /// Latest snapshot received from the collector thread.
+    #[allow(dead_code)] // rendered by the panels stage
+    pub data: Option<Snapshot>,
+}
+
+impl AppState {
+    pub fn new(interval_ms: Arc<AtomicU64>) -> Self {
+        Self {
+            focus: Panel::Proc,
+            quit: false,
+            interval_ms,
+            data: None,
+        }
+    }
+
+    /// Applies a terminal event. The UI is redrawn after every event.
+    pub fn on_event(&mut self, event: &AppEvent) {
+        match event {
+            AppEvent::Key(key) => self.on_key(*key),
+            AppEvent::Mouse(_) => {} // mouse handling arrives with the process panel
+            AppEvent::Resize => {}   // the frame is redrawn on every event anyway
+        }
+    }
+
+    fn on_key(&mut self, key: KeyEvent) {
+        match key.code {
+            KeyCode::Char('q') | KeyCode::Esc => self.quit = true,
+            KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => self.quit = true,
+            KeyCode::Char('1') => self.focus = Panel::Mem,
+            KeyCode::Char('2') => self.focus = Panel::Usage,
+            KeyCode::Char('3') => self.focus = Panel::Proc,
+            _ => {}
+        }
+    }
+
+    /// Stores the latest collector snapshot.
+    pub fn apply_snapshot(&mut self, snapshot: Snapshot) {
+        self.data = Some(snapshot);
+    }
+}
