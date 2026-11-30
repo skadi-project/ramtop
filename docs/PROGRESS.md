@@ -73,3 +73,37 @@ Append-only journal of work on ramtop.
 - **Files:** `docs/PLAN.md`, `docs/wiki/*`, `README.md`
 - **Result / conclusion:** stage 2 ✅ confirmed by human.
 - **Next step:** stage commit, then stage 3 (data).
+
+## [2026-12-01 04:25] Stage 2 — commit
+- **Type:** commit
+- **What was done:** stage commit created. Issue found and fixed: an unrelated file `RePKG.exe` (3.9 MB Windows binary, not created by me, appeared in the repo root during stage 2) got included via `git add -A`. Per human decision: `git commit --amend` rewrote the commit without the file; `RePKG.exe` added to `.gitignore` (file kept on disk). Verified: `git show --stat HEAD` — 12 files, no `RePKG.exe`; `git status` — only the ignored binary remains untracked.
+- **Files:** commit = code + docs of stage 2 (12 files).
+- **Result / conclusion:** stage 2 recorded in history cleanly; the unrelated binary stays untracked/ignored.
+- **Next step:** stage 3 — data: `/proc` parsers, collector thread, history, tests.
+
+## [2026-12-01 04:30] Stage 3 — Data
+- **Type:** start
+- **What was done:** started stage 3 in PLAN.md (🔧). Planned: `data/meminfo.rs` (parser, pure functions + tests), `data/process.rs` (per-PID readers, /etc/passwd cache), `data/history.rs` (ring buffers, per-PID RSS history with dead-PID cleanup), `data/mod.rs` (Snapshot struct, collector thread wiring).
+- **Files:** `src/data/*`.
+- **Result / conclusion:** implementation in progress.
+- **Next step:** implement, unit-test parsers, verify snapshots flow to AppState.
+
+## [2026-12-01 04:55] Stage 3 — self-check
+- **Type:** self-check
+- **What was done:** implemented `data/meminfo.rs` (MemInfo with `Cached + SReclaimable`, `used = total − available`), `data/process.rs` (Process, pure parsers for status/statm/cmdline, `Users` cache from /etc/passwd, graceful handling of vanished/inaccessible processes), `data/history.rs` (ring buffers: graph capacity 1024, per-PID RSS history of 10 with dead-PID cleanup), rewrote `data/mod.rs` (real `Snapshot` {mem, uptime, processes}, percentage methods, collector with page_size and users cache, PID-directory listing). `apply_snapshot` in `app.rs` now maintains histories. Fixed 3 clippy errors (redundant `trim()` before `split_whitespace`; unused history readers allowed until panels stage). Runs: `cargo test` 28/28 ✅ (includes live `/proc` test `collect_reads_live_proc` — real MemTotal > 0, non-empty process list), `cargo clippy -- -D warnings` ✅, pty smoke test 11/11 ✅.
+- **Files:** `src/data/meminfo.rs`, `src/data/process.rs`, `src/data/history.rs`, `src/data/mod.rs`, `src/app.rs`; docs: `docs/wiki/data/{meminfo,processes,history}.md`, `docs/wiki/README.md`, `docs/wiki/glossary.md`, `docs/wiki/modules/core-app.md`.
+- **Result / conclusion:** stage tasks complete; parsers tested without `/proc` and collector verified against the real one.
+- **Next step:** submit stage 3 for review.
+
+## [2026-12-01 04:57] Stage 3 — submitted for review
+- **Type:** submitted for review
+- **What was done:** checkpoint issued to the human.
+- **Result / conclusion:** awaiting human review.
+- **Next step:** on confirmation — commit, stage 4 (panels).
+
+## [2026-12-01 05:05] Stage 3 — confirmed
+- **Type:** confirmed
+- **What was done:** human confirmed stage 3. PLAN.md → ✅; wiki data pages → ✅; `wiki/README.md`, `overview.md` statuses; changelog entry; README capabilities extended (data collection).
+- **Files:** `docs/PLAN.md`, `docs/wiki/*`, `README.md`
+- **Result / conclusion:** stage 3 ✅ confirmed by human.
+- **Next step:** stage commit, then stage 4 (panels).

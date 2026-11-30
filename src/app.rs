@@ -1,10 +1,12 @@
 //! Application state shared between the event loop and the UI.
 
+use std::collections::HashSet;
 use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
+use crate::data::history::{History, ProcHistory, GRAPH_CAPACITY, PROC_HISTORY_LEN};
 use crate::data::Snapshot;
 use crate::event::AppEvent;
 
@@ -32,6 +34,15 @@ pub struct AppState {
     /// Latest snapshot received from the collector thread.
     #[allow(dead_code)] // rendered by the panels stage
     pub data: Option<Snapshot>,
+    /// Ring history of RAM usage percentages for the mem-graph.
+    #[allow(dead_code)] // rendered by the panels stage
+    pub ram_history: History,
+    /// Ring history of swap usage percentages for the mem-graph.
+    #[allow(dead_code)] // rendered by the panels stage
+    pub swap_history: History,
+    /// Last RSS measurements per PID for the table sparklines.
+    #[allow(dead_code)] // rendered by the panels stage
+    pub proc_history: ProcHistory,
 }
 
 impl AppState {
@@ -41,6 +52,9 @@ impl AppState {
             quit: false,
             interval_ms,
             data: None,
+            ram_history: History::new(GRAPH_CAPACITY),
+            swap_history: History::new(GRAPH_CAPACITY),
+            proc_history: ProcHistory::new(PROC_HISTORY_LEN),
         }
     }
 
@@ -64,8 +78,15 @@ impl AppState {
         }
     }
 
-    /// Stores the latest collector snapshot.
+    /// Stores the latest collector snapshot and maintains the histories.
     pub fn apply_snapshot(&mut self, snapshot: Snapshot) {
+        let alive: HashSet<u32> = snapshot.processes.iter().map(|p| p.pid).collect();
+        self.ram_history.push(snapshot.ram_pct());
+        self.swap_history.push(snapshot.swap_pct());
+        for process in &snapshot.processes {
+            self.proc_history.update(process.pid, process.rss_kib);
+        }
+        self.proc_history.retain_pids(&alive);
         self.data = Some(snapshot);
     }
 }

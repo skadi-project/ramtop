@@ -49,7 +49,7 @@
 - **Dependencies:** Stage 1
 
 ### Stage 3. Data: parsers, collector thread, history
-- **Status:** ⬜ not started
+- **Status:** ✅ confirmed
 - **Goal:** Correct system and process data from `/proc`, background collector thread, ring-buffer history, tested parsers.
 - **Tasks:** (checklist)
   - [ ] `data/meminfo.rs`: parse `/proc/meminfo` fields (MemTotal, MemFree, MemAvailable, Buffers, Cached + SReclaimable, SwapTotal, SwapFree); `Used = MemTotal - MemAvailable`
