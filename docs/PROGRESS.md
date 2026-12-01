@@ -336,3 +336,10 @@ Append-only journal of work on ramtop.
 - **Files:** src/app.rs, src/ui/bars.rs, src/ui/graph.rs, src/ui/mod.rs, src/ui/overlay.rs, README.md, docs/wiki, docs/PLAN.md.
 - **Result / conclusion:** `m` unit switching is confirmed; create the requested local commit.
 - **Next step:** inspect the staged scope and commit the enhancement.
+
+## [2026-12-01] Stage 9 — commit
+- **Type:** commit
+- **What was done:** committed the confirmed GiB/MiB unit toggle and final documentation updates.
+- **Files:** stage 9 implementation, finalization docs and the stage 8 warning cleanup; `.gitignore` remained unstaged as a pre-existing unrelated change.
+- **Result / conclusion:** commit `08af247` (`feat(ui): add memory unit toggle`).
+- **Next step:** project work is complete; future enhancements require a new plan.
