@@ -68,10 +68,10 @@ pub fn read_process(pid: u32, dir: &Path, page_size: u64, users: &Users) -> Opti
 }
 
 fn rss_kib(dir: &Path, status: Option<&str>, page_size: u64) -> u64 {
-    if let Some(status) = status {
-        if let Some(kib) = parse_status_vmrss(status) {
-            return kib;
-        }
+    if let Some(status) = status
+        && let Some(kib) = parse_status_vmrss(status)
+    {
+        return kib;
     }
     // Fallback: `statm` reports RSS in pages.
     fs::read_to_string(dir.join("statm"))
@@ -152,10 +152,10 @@ impl Users {
         let mut names = HashMap::new();
         for line in text.lines() {
             let fields: Vec<&str> = line.split(':').collect();
-            if fields.len() >= 3 {
-                if let Ok(uid) = fields[2].parse::<u32>() {
-                    names.insert(uid, fields[0].to_string());
-                }
+            if fields.len() >= 3
+                && let Ok(uid) = fields[2].parse::<u32>()
+            {
+                names.insert(uid, fields[0].to_string());
             }
         }
         Users { names }

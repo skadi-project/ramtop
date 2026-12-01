@@ -112,10 +112,11 @@ pub fn load_config() -> anyhow::Result<()> { Ok(()) }
 
 fn resolve(rgb: (u8, u8, u8)) -> (u8, u8, u8) {
     #[cfg(feature = "config")]
-    if let Some(overrides) = OVERRIDES.get() {
-        if let Some((name, _)) = PALETTE.iter().find(|(_, value)| *value == rgb) {
-            if let Some(value) = overrides.get(name) { return *value; }
-        }
+    if let Some(overrides) = OVERRIDES.get()
+        && let Some((name, _)) = PALETTE.iter().find(|(_, value)| *value == rgb)
+        && let Some(value) = overrides.get(name)
+    {
+        return *value;
     }
     rgb
 }

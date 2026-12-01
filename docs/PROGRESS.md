@@ -343,3 +343,17 @@ Append-only journal of work on ramtop.
 - **Files:** stage 9 implementation, finalization docs and the stage 8 warning cleanup; `.gitignore` remained unstaged as a pre-existing unrelated change.
 - **Result / conclusion:** commit `08af247` (`feat(ui): add memory unit toggle`).
 - **Next step:** project work is complete; future enhancements require a new plan.
+
+## [2026-12-01] Release 1.0.0 — documentation and checks
+- **Type:** self-check
+- **What was done:** rewrote the Russian README with navigation to the wiki, preserving the human-provided author and MIT license; inspected the human's version and edition changes and license file.
+- **Files:** README.md, Cargo.toml, Cargo.lock, LICENSE, docs/wiki/changelog.md, PROMT.md.
+- **Result / conclusion:** release build and CLI version/help passed; default tests passed 62/62, all-features tests 63/63; 14 README links have existing targets and git diff --check passed. Strict all-features Clippy fails with four collapsible_if diagnostics in src/data/process.rs and src/ui/theme.rs after the Rust 2024 edition change. LICENSE retains the human-provided [year] and [fullname] placeholders. The pre-existing .gitignore modification was left untouched.
+- **Next step:** ask the human about correcting Clippy diagnostics and permission to switch to a release branch before committing.
+
+## [2026-12-01] Release 1.0.0 — preparation
+- **Type:** change
+- **What was done:** with human permission, corrected Rust 2024 Clippy diagnostics without changing behavior; added README badges and AI attribution; created release/1.0.0 for the requested local release.
+- **Files:** src/data/process.rs, src/ui/theme.rs, README.md, docs/PROGRESS.md.
+- **Result / conclusion:** release build, 63 all-features tests and strict all-features Clippy passed. The human requested staging all files, including the existing .gitignore change. LICENSE still contains the original copyright placeholders.
+- **Next step:** commit all changes and create local tag v1.0.0; no remote publication.

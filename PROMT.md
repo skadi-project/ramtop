@@ -15,8 +15,8 @@
 ```toml
 [package]
 name = "ramtop"
-version = "0.1.0"
-edition = "2021"
+version = "1.0.0"
+edition = "2024"
 
 [dependencies]
 ratatui = "0.29"
