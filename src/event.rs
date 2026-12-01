@@ -10,8 +10,6 @@ use crossterm::event::{Event as CrosstermEvent, KeyEvent, MouseEvent, poll, read
 /// Events consumed by the main loop.
 pub enum AppEvent {
     Key(KeyEvent),
-    // The payload is consumed by the controls stage (mouse selection/scroll).
-    #[allow(dead_code)]
     Mouse(MouseEvent),
     Resize,
 }

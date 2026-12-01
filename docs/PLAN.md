@@ -79,39 +79,39 @@
 - **Dependencies:** Stages 2, 3
 
 ### Stage 5. Controls: selection, sorting, filter, tree, mouse
-- **Status:** ⬜ not started
+- **Status:** ✅ confirmed
 - **Goal:** Full keyboard and mouse control per PROMT.md §9.
 - **Tasks:** (checklist)
-  - [ ] Selection: arrows, PgUp/PgDn, Home/End; mouse click on row; wheel scroll; scrollbar reflects position
-  - [ ] Sorting modes mem/pid/name/user via arrows, reverse via `r` (default mem desc)
-  - [ ] Filter `f`: input inside proc frame, `Esc` cancel, `Enter` apply; title shows filter state
-  - [ ] Tree mode `t`: by PPID with tree indents (works with sorting/filter sensibly)
-  - [ ] Focus `1 2 3`; `+`/`-` interval change (250–5000 ms), collector notified; clicks on `- 1000ms +` in title
+  - [x] Selection: arrows, PgUp/PgDn, Home/End; mouse click on row; wheel scroll; scrollbar reflects position
+  - [x] Sorting modes mem/pid/name/user via arrows, reverse via `r` (default mem desc)
+  - [x] Filter `f`: input inside proc frame, `Esc` cancel, `Enter` apply; title shows filter state
+  - [x] Tree mode `t`: by PPID with tree indents (works with sorting/filter sensibly)
+  - [x] Focus `1 2 3`; `+`/`-` interval change (250–5000 ms), collector notified; clicks on `- 1000ms +` in title
 - **Affected files:** `src/app.rs`, `src/event.rs`, `src/ui/proc_table.rs`, `src/ui/mod.rs`
 - **Wiki pages / README sections to create or update:** wiki `guides/controls` (keybindings), proc_table module page update
 - **Acceptance criterion:** all keys from §9 (except overlay-related) work; filter and tree verified against real processes; interval changes take effect.
 - **Dependencies:** Stage 4
 
 ### Stage 6. Overlays: info, signals/kill, help
-- **Status:** ⬜ not started
+- **Status:** ✅ confirmed
 - **Goal:** Modal overlays per PROMT.md §9, including signal sending.
 - **Tasks:** (checklist)
-  - [ ] `ui/overlay.rs`: overlay base — `Clear` + rounded frame + black background, centered
-  - [ ] `Enter` → info overlay: PID, PPID, user, RSS, VmSize, full command line
-  - [ ] `k` → signal selection (SIGTERM, SIGKILL, SIGINT, SIGHUP) + confirmation; send via `libc::kill`; error (e.g. EPERM) shown in overlay
-  - [ ] `h` → help overlay with all keybindings
+  - [x] `ui/overlay.rs`: overlay base — `Clear` + rounded frame + black background, centered
+  - [x] `Enter` → info overlay: PID, PPID, user, RSS, VmSize, full command line
+  - [x] `k` → signal selection (SIGTERM, SIGKILL, SIGINT, SIGHUP) + explicit confirmation; send via pidfd syscall to prevent PID reuse; errors shown in overlay
+  - [x] `h` → help overlay with all keybindings
 - **Affected files:** `src/ui/overlay.rs`, `src/app.rs`, `src/ui/mod.rs`
 - **Wiki pages / README sections to create or update:** wiki overlays page, controls guide update
 - **Acceptance criterion:** overlays open/close correctly over the UI; killing a test process (e.g. `sleep`) works; permission error is displayed without crash.
 - **Dependencies:** Stage 5
 
 ### Stage 7. Adaptivity, CLI args, theme config
-- **Status:** ⬜ not started
+- **Status:** ✅ confirmed
 - **Goal:** Responsive behavior, manual CLI parsing, optional theme config.
 - **Tasks:** (checklist)
-  - [ ] Width < 80: hide Command column and sparklines; height < 24: hide mem-graph; dynamic column widths, Command takes the rest
-  - [ ] CLI args without external crates: `--interval <ms>`, `--no-color`, `--help`, `--version`
-  - [ ] Feature `config`: `~/.config/ramtop/theme.toml` overrides theme colors (serde + toml optional deps), defaults from §3
+  - [x] Width < 80: hide Command column and sparklines; height < 24: show one focused panel full-screen (mem by default, usage/proc via 2/3); dynamic column widths, Command takes the rest
+  - [x] CLI args without external crates: `--interval <ms>`, `--no-color`, `--help`, `--version`
+  - [x] Feature `config`: `~/.config/ramtop/theme.toml` overrides theme colors (serde + toml optional deps), defaults from §3
 - **Affected files:** `src/main.rs`, `src/ui/theme.rs`, `Cargo.toml`
 - **Wiki pages / README sections to create or update:** getting-started (installation, CLI usage), README Configuration section, config guide
 - **Acceptance criterion:** all sizes degrade gracefully (no panic/overlap); `--help`/`--version` correct; theme.toml overrides verified; `cargo build --no-default-features` works.

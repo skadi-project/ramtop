@@ -22,11 +22,14 @@ pub struct Process {
     pub uid: Option<u32>,
     /// Resident set size in KiB (`status: VmRSS`, fallback `statm`).
     pub rss_kib: u64,
+    pub vmsize_kib: Option<u64>,
+    pub start_time: Option<u64>,
 }
 
 /// Reads one process. `None` when nothing is readable: the process has
 /// vanished between listing and reading, or all its files are inaccessible.
 pub fn read_process(pid: u32, dir: &Path, page_size: u64, users: &Users) -> Option<Process> {
+    let start_time = read_start_time(dir);
     let status = fs::read_to_string(dir.join("status")).ok();
     let comm = fs::read_to_string(dir.join("comm")).ok();
     if status.is_none() && comm.is_none() {
@@ -48,6 +51,8 @@ pub fn read_process(pid: u32, dir: &Path, page_size: u64, users: &Users) -> Opti
     let ppid = status.as_deref().and_then(parse_status_ppid).unwrap_or(0);
     let rss_kib = rss_kib(dir, status.as_deref(), page_size);
     let user = uid.map(|uid| users.name(uid)).unwrap_or_default();
+    let vmsize_kib = status.as_deref().and_then(parse_status_vmsize);
+    if start_time.is_some() && read_start_time(dir) != start_time { return None; }
 
     Some(Process {
         pid,
@@ -57,6 +62,8 @@ pub fn read_process(pid: u32, dir: &Path, page_size: u64, users: &Users) -> Opti
         user,
         uid,
         rss_kib,
+        vmsize_kib,
+        start_time,
     })
 }
 
@@ -95,6 +102,19 @@ pub fn parse_status_ppid(status: &str) -> Option<u32> {
 /// VmRSS value from `status`, in KiB.
 pub fn parse_status_vmrss(status: &str) -> Option<u64> {
     status_field(status, "VmRSS")?.split_whitespace().next()?.parse().ok()
+}
+
+/// Virtual memory size in KiB, if reported by the kernel.
+pub fn parse_status_vmsize(status: &str) -> Option<u64> {
+    status_field(status, "VmSize")?.split_whitespace().next()?.parse().ok()
+}
+
+/// Field 22 follows the parenthesized command, which can contain spaces or parentheses.
+pub fn parse_start_time(stat: &str) -> Option<u64> {
+    stat.rsplit_once(')')?.1.split_whitespace().nth(19)?.parse().ok()
+}
+pub fn read_start_time(dir: &Path) -> Option<u64> {
+    fs::read_to_string(dir.join("stat")).ok().and_then(|s| parse_start_time(&s))
 }
 
 /// RSS field of `statm` (`"total resident shared text lib data dt"`), in pages.
@@ -174,6 +194,15 @@ Threads:\t1
         assert_eq!(parse_status_uid(STATUS), Some(1000));
         assert_eq!(parse_status_ppid(STATUS), Some(2456));
         assert_eq!(parse_status_vmrss(STATUS), Some(1234));
+        assert_eq!(parse_status_vmsize(STATUS), Some(8192));
+    }
+
+    #[test]
+    fn start_time_handles_parentheses_in_comm() {
+        let stat = format!("123 (name ) with spaces) S {} 456 0", vec!["0"; 18].join(" "));
+        assert_eq!(parse_start_time(&stat), Some(456));
+        assert_eq!(parse_start_time("bad"), None);
+        assert_eq!(parse_status_vmsize("VmSize: invalid kB"), None);
     }
 
     #[test]

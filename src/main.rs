@@ -27,12 +27,55 @@ pub type Tui = Terminal<CrosstermBackend<Stdout>>;
 /// only when an event arrives or new data is available — never idle.
 const POLL_TIMEOUT: Duration = Duration::from_millis(200);
 
+#[derive(Debug, PartialEq)]
+struct Options { interval: u64, no_color: bool }
+#[derive(Debug, PartialEq)]
+enum Command { Run(Options), Help, Version }
+
+fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command> {
+    let mut args = args.into_iter();
+    let mut options = Options { interval: data::DEFAULT_INTERVAL_MS, no_color: false };
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--help" => return Ok(Command::Help),
+            "--version" => return Ok(Command::Version),
+            "--no-color" => options.no_color = true,
+            "--interval" => {
+                let value = args.next().context("--interval requires a value in milliseconds")?;
+                let interval: u64 = value.parse().context("invalid --interval value")?;
+                anyhow::ensure!((data::MIN_INTERVAL_MS..=data::MAX_INTERVAL_MS).contains(&interval), "--interval must be between 250 and 5000 milliseconds");
+                options.interval = interval;
+            }
+            _ => anyhow::bail!("unknown argument: {arg}"),
+        }
+    }
+    Ok(Command::Run(options))
+}
+
+#[cfg(test)]
+mod cli_tests {
+    use super::*;
+    fn parse(args: &[&str]) -> Result<Command> { parse_args(args.iter().map(|s| s.to_string())) }
+    #[test]
+    fn parses_options_and_rejects_invalid_values() {
+        assert_eq!(parse(&["--interval", "250", "--no-color"]).unwrap(), Command::Run(Options { interval: 250, no_color: true }));
+        assert_eq!(parse(&["--version"]).unwrap(), Command::Version);
+        assert_eq!(parse(&["--help"]).unwrap(), Command::Help);
+        for args in [&["--interval"][..], &["--interval", "0"], &["--interval", "5001"], &["--interval", "abc"], &["--wat"]] { assert!(parse(args).is_err()); }
+    }
+}
+
 fn main() -> Result<()> {
+    let options = match parse_args(std::env::args().skip(1))? {
+        Command::Run(options) => options,
+        Command::Help => { println!("ramtop {}\n\nUsage: ramtop [--interval <ms>] [--no-color] [--help] [--version]\n\n  --interval <ms>  Sampling interval in milliseconds (250–5000; default 1000)\n  --no-color       Use terminal default colors\n  --help           Show this help\n  --version        Show version", env!("CARGO_PKG_VERSION")); return Ok(()); }
+        Command::Version => { println!("ramtop {}", env!("CARGO_PKG_VERSION")); return Ok(()); }
+    };
+    ui::init_theme(options.no_color)?;
     install_panic_hook();
-    ui::init_theme();
 
     let mut terminal = init_terminal().context("failed to initialize the terminal")?;
-    let result = run(&mut terminal);
+    let result = run(&mut terminal, options.interval);
 
     // Restore the terminal no matter how `run` finished; report the primary
     // error, and if restoration itself failed report that instead.
@@ -44,8 +87,8 @@ fn main() -> Result<()> {
     }
 }
 
-fn run(terminal: &mut Tui) -> Result<()> {
-    let interval_ms = Arc::new(AtomicU64::new(data::DEFAULT_INTERVAL_MS));
+fn run(terminal: &mut Tui, interval: u64) -> Result<()> {
+    let interval_ms = Arc::new(AtomicU64::new(interval));
     let snapshot_rx = data::spawn_collector(Arc::clone(&interval_ms));
     let event_rx = event::spawn_event_thread().context("failed to spawn the event thread")?;
 
@@ -63,6 +106,8 @@ fn run(terminal: &mut Tui) -> Result<()> {
             }
             match event_rx.recv_timeout(deadline - now) {
                 Ok(event) => {
+                    let size = terminal.size()?;
+                    app.area = ratatui::layout::Rect::new(0, 0, size.width, size.height);
                     app.on_event(&event);
                     redraw = true;
                 }

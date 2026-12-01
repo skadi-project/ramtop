@@ -16,15 +16,14 @@ pub enum ColorMode {
     Truecolor,
     /// 256-color palette with nearest-color mapping.
     Indexed,
-    /// No colors (`--no-color`, wired in the CLI stage): terminal defaults.
-    #[allow(dead_code)] // selected by --no-color in the CLI stage
+    /// No colors: terminal defaults.
     Monochrome,
 }
 
 static MODE: OnceLock<ColorMode> = OnceLock::new();
 
 /// Explicitly sets the color mode (called once from `main`; `--no-color`
-/// overrides come later).
+/// overrides detection).
 pub fn init(mode: ColorMode) {
     let _ = MODE.set(mode);
 }
@@ -67,8 +66,66 @@ pub const GRAD_HIGH: (u8, u8, u8) = (0xe0, 0x50, 0x50);
 const PCT_MID: f32 = 40.0;
 const PCT_HIGH: f32 = 70.0;
 
+#[cfg(feature = "config")]
+static OVERRIDES: OnceLock<std::collections::HashMap<&'static str, (u8, u8, u8)>> = OnceLock::new();
+
+#[cfg(feature = "config")]
+const PALETTE: &[(&str, (u8, u8, u8))] = &[
+    ("bg", BG), ("border", BORDER), ("border_focused", BORDER_FOCUSED),
+    ("text", TEXT), ("label", LABEL), ("hotkey", HOTKEY), ("used", USED),
+    ("available", AVAILABLE), ("cached", CACHED), ("free", FREE),
+    ("buffers", BUFFERS), ("bar_empty", BAR_EMPTY), ("muted", MUTED),
+    ("select_bg", SELECT_BG), ("grad_low", GRAD_LOW), ("grad_mid", GRAD_MID), ("grad_high", GRAD_HIGH),
+];
+
+#[cfg(feature = "config")]
+fn parse_config(content: &str) -> anyhow::Result<std::collections::HashMap<&'static str, (u8, u8, u8)>> {
+    use anyhow::Context;
+    let input: std::collections::HashMap<String, String> = toml::from_str(content).context("invalid theme TOML")?;
+    let mut result = std::collections::HashMap::new();
+    for (name, value) in input {
+        let &(key, _) = PALETTE.iter().find(|(key, _)| *key == name).with_context(|| format!("unknown theme color: {name}"))?;
+        anyhow::ensure!(value.len() == 7 && value.starts_with('#') && value.is_ascii(), "invalid color for {name}: expected #RRGGBB");
+        let rgb = u32::from_str_radix(&value[1..], 16).with_context(|| format!("invalid color for {name}: expected #RRGGBB"))?;
+        result.insert(key, ((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8));
+    }
+    Ok(result)
+}
+
+#[cfg(feature = "config")]
+pub fn load_config() -> anyhow::Result<()> {
+    use anyhow::Context;
+    let Some(home) = std::env::var_os("HOME") else { return Ok(()); };
+    let path = std::path::PathBuf::from(home).join(".config/ramtop/theme.toml");
+    let content = match std::fs::read_to_string(&path) {
+        Ok(content) => content,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e).with_context(|| format!("cannot read {}", path.display())),
+    };
+    let config = parse_config(&content).with_context(|| format!("invalid theme {}", path.display()))?;
+    let _ = OVERRIDES.set(config);
+    Ok(())
+}
+
+#[cfg(not(feature = "config"))]
+pub fn load_config() -> anyhow::Result<()> { Ok(()) }
+
+fn resolve(rgb: (u8, u8, u8)) -> (u8, u8, u8) {
+    #[cfg(feature = "config")]
+    if let Some(overrides) = OVERRIDES.get() {
+        if let Some((name, _)) = PALETTE.iter().find(|(_, value)| *value == rgb) {
+            if let Some(value) = overrides.get(name) { return *value; }
+        }
+    }
+    rgb
+}
+
 /// Converts a palette RGB triple into the `Color` for the active mode.
 pub fn color(rgb: (u8, u8, u8)) -> Color {
+    color_raw(resolve(rgb))
+}
+
+fn color_raw(rgb: (u8, u8, u8)) -> Color {
     match mode() {
         ColorMode::Truecolor => Color::Rgb(rgb.0, rgb.1, rgb.2),
         ColorMode::Indexed => Color::Indexed(nearest_indexed(rgb)),
@@ -88,18 +145,23 @@ pub fn root_style() -> Style {
 /// Gradient color for a percentage: linear interpolation between the anchor
 /// colors (not steps). Above 70% the color stays at the last anchor.
 pub fn gradient(pct: f32) -> Color {
-    color(gradient_rgb(pct))
+    color_raw(gradient_with_anchors(pct, resolve(GRAD_LOW), resolve(GRAD_MID), resolve(GRAD_HIGH)))
 }
 
 /// Pure RGB interpolation behind [`gradient`]; the testable core.
+#[cfg(test)]
 fn gradient_rgb(pct: f32) -> (u8, u8, u8) {
+    gradient_with_anchors(pct, GRAD_LOW, GRAD_MID, GRAD_HIGH)
+}
+
+fn gradient_with_anchors(pct: f32, low: (u8,u8,u8), mid: (u8,u8,u8), high: (u8,u8,u8)) -> (u8,u8,u8) {
     let pct = pct.clamp(0.0, 100.0);
     if pct <= PCT_MID {
-        lerp_rgb(GRAD_LOW, GRAD_MID, pct / PCT_MID)
+        lerp_rgb(low, mid, pct / PCT_MID)
     } else if pct <= PCT_HIGH {
-        lerp_rgb(GRAD_MID, GRAD_HIGH, (pct - PCT_MID) / (PCT_HIGH - PCT_MID))
+        lerp_rgb(mid, high, (pct - PCT_MID) / (PCT_HIGH - PCT_MID))
     } else {
-        GRAD_HIGH
+        high
     }
 }
 
@@ -193,6 +255,16 @@ mod tests {
     // so the shared OnceLock stays consistent.
     fn use_truecolor() {
         init(ColorMode::Truecolor);
+    }
+
+    #[cfg(feature = "config")]
+    #[test]
+    fn config_validates_names_and_colors() {
+        let c = parse_config("border = '#123456'\ngrad_low = '#abcdef'").unwrap();
+        assert_eq!(c["border"], (18, 52, 86));
+        assert!(parse_config("border = '#xyzxyz'").is_err());
+        assert!(parse_config("bogus = '#123456'").is_err());
+        assert!(parse_config("border = '#123'").is_err());
     }
 
     #[test]

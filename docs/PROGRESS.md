@@ -147,3 +147,108 @@ Append-only journal of work on ramtop.
 - **Files:** `docs/PLAN.md`, `docs/PROGRESS.md`, `docs/wiki/modules/panels.md`, `docs/wiki/README.md`, `docs/wiki/overview.md`, `docs/wiki/changelog.md`
 - **Result / conclusion:** stage 4 ✅ confirmed by human; session paused.
 - **Next step:** stage commit; work resumes later with stage 5 (controls: selection, sorting, filter, tree, mouse).
+
+## [2026-12-01 05:20] Stage 4 — commit
+- **Type:** commit
+- **What was done:** stage commit `f3857f3` — `feat(ui): render panels with real data` (code + tests + wiki + README + working docs). `git add` with explicit paths; `git status` clean afterwards.
+- **Files:** 18 files (see commit).
+- **Result / conclusion:** stage 4 recorded in history. Session paused by the human.
+- **Next step:** (on resume) stage 5 — controls: selection, sorting, filter, tree, mouse (PROMT §9).
+
+## [2026-12-01] Stage 5 — start
+- **Type:** start
+- **What was done:** resumed the approved controls stage after stage 4 confirmation.
+- **Result / conclusion:** implementation in progress; existing working-tree changes preserved.
+- **Next step:** implement controls and verify.
+
+## [2026-12-01] Stage 5 — implementation and self-check
+- **Type:** self-check
+- **What was done:** implemented selection, sorting, filter editing, PPID tree, keyboard/mouse handling and collector interval changes. Added tests for process views, live /proc filtering, selection, mouse, bounds and a live shortened collector interval. Updated README and wiki.
+- **Files:** `src/app.rs`, `src/event.rs`, `src/main.rs`, `src/data/mod.rs`, `src/ui/mod.rs`, `src/ui/proc_table.rs`, `README.md`, `docs/wiki/README.md`, `docs/wiki/overview.md`, `docs/wiki/modules/panels.md`, `docs/wiki/modules/core-app.md`, `docs/wiki/guides/controls.md`, `docs/PLAN.md`.
+- **Result / conclusion:** `cargo test` passed 49 tests, with a pre-existing unused-variable warning in `src/data/meminfo.rs:112`; `cargo clippy -- -D warnings`, `cargo build`, and `git diff --check` passed. Interactive terminal and actual mouse use have not been verified. Initial compilation failed due to conversion of terminal Size to Rect; corrected before checks.
+- **Next step:** human review of stage 5; no commit.
+
+## [2026-12-01] Stage 5 — awaiting review
+- **Type:** submitted for review
+- **What was done:** marked stage 5 awaiting human review; documentation remains marked unconfirmed.
+- **Result / conclusion:** automated checks passed; no human confirmation claimed.
+- **Next step:** present checkpoint and await review.
+
+## [2026-12-01] Stage 5 — confirmed
+- **Type:** confirmed
+- **What was done:** human confirmed stage 5; plan, README and wiki updated.
+- **Result / conclusion:** stage 5 confirmed; no commit made because commit was not explicitly requested. Existing .gitignore changes preserved.
+- **Next step:** stage 6.
+
+## [2026-12-01] Stage 6 — start
+- **Type:** start
+- **What was done:** started approved overlays stage.
+- **Files:** docs/PLAN.md, docs/PROGRESS.md
+- **Result / conclusion:** implementation in progress.
+- **Next step:** implement and verify overlays.
+
+## [2026-12-01 14:20] Stage 6 — implementation and self-check
+- **Type:** self-check
+- **What was done:** added modal help, process info including VmSize, signal selection and explicit y confirmation; checked process identity via pidfd and start time. Updated controls, process data and panel docs.
+- **Files:** src/app.rs, src/data/process.rs, src/ui/mod.rs, src/ui/overlay.rs, src/ui/proc_table.rs, README.md, docs/PLAN.md, docs/DECISIONS.md, docs/KNOWN_ISSUES.md, docs/wiki/README.md, docs/wiki/guides/controls.md, docs/wiki/data/processes.md, docs/wiki/modules/panels.md, docs/wiki/modules/overlays.md.
+- **Result / conclusion:** cargo test passed 53 tests (pre-existing unused test variable warning); release build and strict clippy passed; child received SIGTERM, stale identity was rejected. PTY emulator verified help, info, selection, confirmation and cancellation. First PTY assertion incorrectly searched differential terminal bytes; rerun with terminal emulator passed. Real EPERM not verified. Direct kill replaced by pidfd for PID-reuse safety; see DECISIONS.md.
+- **Next step:** human review; no commit.
+
+## [2026-12-01 14:20] Stage 6 — awaiting review
+- **Type:** submitted for review
+- **What was done:** marked stage 6 awaiting human review.
+- **Result / conclusion:** automated checks passed; no human confirmation claimed.
+- **Next step:** present checkpoint and await review.
+
+## [2026-12-01] Stage 6 — confirmed
+- **Type:** confirmed
+- **What was done:** human confirmed stage 6 and accepted the pidfd change and its compatibility limitations. Updated plan, README, wiki and changelog.
+- **Result / conclusion:** stage 6 confirmed; no commit without explicit request. Existing changes, including .gitignore, preserved.
+- **Next step:** stage 7.
+
+## [2026-12-01] Stage 7 — start
+- **Type:** start
+- **What was done:** started approved responsive layout, CLI and optional theme config stage.
+- **Files:** docs/PLAN.md, docs/PROGRESS.md
+- **Result / conclusion:** implementation in progress.
+- **Next step:** implement and verify.
+
+## [2026-12-01] Stage 7 — implementation and self-check
+- **Type:** self-check
+- **What was done:** implemented responsive layout, CLI parsing, optional validated theme overrides, monochrome selection and tests; updated README, wiki, decisions and known issues. Corrected an existing broken wiki-to-root README link.
+- **Files:** src/main.rs, src/ui/mod.rs, src/ui/proc_table.rs, src/ui/theme.rs, README.md, docs/PLAN.md, docs/DECISIONS.md, docs/KNOWN_ISSUES.md, docs/wiki/README.md, docs/wiki/overview.md, docs/wiki/getting-started.md, docs/wiki/modules/core-app.md, docs/wiki/modules/panels.md, docs/wiki/modules/theme.md.
+- **Result / conclusion:** cargo test all features: 57 passed; no-default-features: 56 passed; both emit existing unused-variable warning in meminfo test. Strict clippy with all features and no default features passed; no-default build and config build passed. CLI help/version/error checked on binary. PTY checked configured RGB background, border and gradient, interval, monochrome and invalid config; layouts at 140x40, 79x24, 80x23, 39x9, plus resize 140x40→79x23→80x24→40x10→140x40. Git diff --check passed. Human visual review and real mouse interaction not performed.
+- **Next step:** submit stage 7 for review; do not commit.
+
+## [2026-12-01] Stage 7 — awaiting review
+- **Type:** submitted for review
+- **What was done:** marked stage 7 awaiting human review; new features remain marked unconfirmed in README and wiki.
+- **Result / conclusion:** automated checks passed with the pre-existing test warning; stage not confirmed.
+- **Next step:** await human review.
+
+## [2026-12-01] Stage 7 — layout correction
+- **Type:** change
+- **What was done:** incorporated human feedback: below 24 rows the `mem` panel remains visible by default, while keys `2` and `3` replace it with full-screen `usage` or `proc`; key `1` restores `mem`. The initial focus changed from proc to mem for this behavior.
+- **Files:** src/app.rs, src/ui/mod.rs, docs/PLAN.md, docs/DECISIONS.md, README.md, docs/wiki/getting-started.md, docs/wiki/modules/panels.md.
+- **Result / conclusion:** implementation and documentation updated; verification is in progress.
+- **Next step:** run tests, clippy and responsive terminal checks, then resubmit stage 7.
+
+## [2026-12-01] Stage 7 — correction self-check
+- **Type:** self-check
+- **What was done:** changed small-terminal layout according to human feedback: `mem` fills the terminal by default; `2` and `3` replace it with full-screen `usage` and `proc`; `1` returns to `mem`. Changed initial focus to `mem`, updated layout tests and documentation, and superseded D-004 with D-006.
+- **Files:** src/app.rs, src/ui/mod.rs, docs/PLAN.md, docs/DECISIONS.md, README.md, docs/wiki/getting-started.md, docs/wiki/modules/panels.md.
+- **Result / conclusion:** all-features tests passed 58/58; strict all-features Clippy passed; no-default-features build passed; diff check passed. Existing unused-variable warning in meminfo test remains. Small-terminal layout has unit coverage for default mem and focused usage/proc replacement.
+- **Next step:** resubmit stage 7 for human review; do not start stage 8.
+
+## [2026-12-01] Stage 7 — resubmitted for review
+- **Type:** submitted for review
+- **What was done:** resubmitted stage 7 after the small-terminal layout correction.
+- **Result / conclusion:** automated verification passed; stage 7 remains unconfirmed until human review.
+- **Next step:** await human review.
+
+## [2026-12-01] Stage 7 — confirmed
+- **Type:** confirmed
+- **What was done:** human confirmed stage 7, including the corrected small-terminal behavior: `mem` remains visible by default and keys `2`/`3` replace it with `usage`/`proc`.
+- **Files:** src/main.rs, src/ui/mod.rs, src/ui/proc_table.rs, src/ui/theme.rs, Cargo.toml, README.md, docs/wiki/getting-started.md, docs/wiki/modules/theme.md, docs/wiki/modules/panels.md, docs/wiki/modules/core-app.md, docs/wiki/overview.md, docs/PLAN.md.
+- **Result / conclusion:** stage 7 confirmed; no 🚧 marker remains for its CLI, adaptive layout or theme configuration features.
+- **Next step:** update changelog and commit confirmed stages 5–7, then begin stage 8.

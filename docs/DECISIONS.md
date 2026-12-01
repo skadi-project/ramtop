@@ -39,3 +39,30 @@ Log of non-trivial decisions: context → options → choice → reason. Append-
 **Context:** PROMT.md mentions an attached btop++ screenshot; none was attached.
 **Choice:** implement from the text layout (§4–§8); the human attaches the screenshot for the final visual comparison in stage 8.
 **Reason:** human decision made when approving the plan.
+
+## D-006: Small-terminal default view = mem panel
+
+**Date:** 2026-12-01
+**Context:** below 24 rows only one panel fits. Hiding the memory graph would hide the current memory-consumption view, while the user needs that information available without an extra key press.
+**Choice:** show `mem` full-screen by default; keys `2` and `3` replace it with `usage` or `proc`, and `1` returns to `mem`. The initial focus is therefore `mem`; this supersedes D-004 for the initial focus.
+**Reason:** preserves the primary memory-monitoring purpose on small terminals while keeping every panel accessible.
+
+## Stage 5 — process view and interval updates
+
+- **Context:** sorting, filtering and parent trees must compose without losing selection when snapshots arrive.
+- **Choice:** maintain a derived view, preserve selection by PID where possible, sort siblings in tree mode, and treat filtered-out parents as absent. Break malformed cycles by visiting unvisited nodes as roots.
+- **Reason:** filtering is predictable and tree rendering remains finite even with incomplete data. The collector checks the shared interval during waits at most every 50 ms so shortening it takes effect without waiting for the old deadline.
+
+## Stage 6 — race-safe process signaling
+
+- Context: a PID can be reused between selection, confirmation and delivery; ordinary `kill(pid, signal)` can signal the wrong process.
+- Choice: acquire a Linux pidfd, verify `/proc/<pid>/stat` start time against the snapshot, then use `pidfd_send_signal`; never fall back to PID-only `kill`.
+- Trade-off: requires kernel pidfd support and permitted syscalls; unavailable identity, unsupported kernels, sandbox restrictions and permission errors are reported instead of sending. This replaces the plan’s direct `libc::kill` for safety.
+
+- Human explicitly accepted the pidfd approach and its compatibility limitations when confirming stage 6.
+
+## Stage 7 — theme configuration
+
+- Context: optional overrides must preserve the default palette and fail safely on mistakes.
+- Choice: flat TOML color names with #RRGGBB values; missing file and unspecified keys use defaults; invalid files and unknown keys stop before terminal initialization. The feature is disabled by default; no-color uses terminal defaults.
+- Reason: explicit validation prevents silently ignored typos and preserves existing default builds.

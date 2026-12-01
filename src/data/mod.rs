@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::data::meminfo::MemInfo;
 use crate::data::process::Process;
@@ -81,10 +81,13 @@ fn collector_loop(tx: mpsc::Sender<Snapshot>, interval_ms: Arc<AtomicU64>) {
         if tx.send(collect(page_size, &users)).is_err() {
             return; // the UI dropped its receiver — quit
         }
-        let interval = interval_ms
-            .load(Ordering::Relaxed)
-            .clamp(MIN_INTERVAL_MS, MAX_INTERVAL_MS);
-        thread::sleep(Duration::from_millis(interval));
+        let started = Instant::now();
+        loop {
+            let interval = interval_ms.load(Ordering::Relaxed).clamp(MIN_INTERVAL_MS, MAX_INTERVAL_MS);
+            let remaining = Duration::from_millis(interval).saturating_sub(started.elapsed());
+            if remaining.is_zero() { break; }
+            thread::sleep(remaining.min(Duration::from_millis(50)));
+        }
     }
 }
 

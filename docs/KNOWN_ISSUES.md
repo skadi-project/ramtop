@@ -2,6 +2,10 @@
 
 ## Stage 4 — panels
 
-- **KI-1. Value box hidden on small mem panels.** The nested `ram used/total` frame in the mem panel is drawn only when the panel's inner height is ≥ 10 rows; below that it would overlap the `ram ▲▼ swap` center line, so it is skipped. The same data is always visible in the usage panel. Affected: terminals under ~12 rows. (wiki: [panels](wiki/modules/panels.md))
-- **KI-2. Degraded proc-table columns on narrow panels.** When the proc panel is narrower than the columns' hard minimums, columns compress below their minimums (command first) and the bottom hints are truncated group by group; only `↑ select ↓` and the counter are guaranteed. Verified no border corruption at 46×12. (wiki: [panels](wiki/modules/panels.md))
-- **KI-3. Placeholders in titles.** The proc panel title shows `filter  reverse  tree` and the mem title shows `-`/`+` although those controls are not wired yet (stage 5); the sort mode is fixed to `mem`. Intentional placeholders matching the btop look. (wiki: [panels](wiki/modules/panels.md))
+- **KI-1. Value box hidden on small mem panels.** The nested `ram used/total` frame requires an inner height of at least 10 rows; the graph is hidden entirely below 24 terminal rows. The same data is visible in the usage panel. (wiki: [panels](wiki/modules/panels.md))
+- **KI-2. Degraded proc-table columns on narrow panels.** Below 80 terminal columns, Command and sparklines are hidden; other columns can be clipped and bottom hints are shortened. The counter can itself be hidden if insufficient space remains. (wiki: [panels](wiki/modules/panels.md))
+- **KI-3 resolved.** Filter, reverse, tree, sorting and interval controls were implemented in stage 5.
+
+## Stage 6 — pidfd support
+
+Signal delivery requires Linux pidfd support and permission to use `pidfd_open` and `pidfd_send_signal`; older kernels and restrictive sandboxes may reject them. The application reports the error and does not fall back to PID-only signaling.

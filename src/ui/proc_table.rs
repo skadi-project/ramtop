@@ -15,15 +15,18 @@ use super::theme;
 use crate::data::history::ProcHistory;
 use crate::data::meminfo::MemInfo;
 use crate::data::process::Process;
-
-/// Current sort mode name shown in the title (`← mem →`).
-pub const SORT_MODE: &str = "mem";
+use crate::app::ProcessRow;
 
 /// The bottom-right panel: header, process rows colored per btop rules,
 /// selected-row highlight, vertical scrollbar and the hints line.
 pub struct ProcTable<'a> {
     /// Processes, already sorted the way they are displayed.
-    pub processes: &'a [Process],
+    pub rows: &'a [ProcessRow],
+    pub sort: &'a str,
+    pub reverse: bool,
+    pub tree: bool,
+    pub filter: &'a str,
+    pub editing_filter: Option<&'a str>,
     /// Per-PID RSS histories for the sparkline column.
     pub history: &'a ProcHistory,
     /// Total RAM, for the Mem% column.
@@ -31,6 +34,7 @@ pub struct ProcTable<'a> {
     /// Index of the selected row.
     pub selected: usize,
     pub focused: bool,
+    pub compact: bool,
 }
 
 impl Widget for ProcTable<'_> {
@@ -43,12 +47,13 @@ impl Widget for ProcTable<'_> {
             return;
         }
 
-        let columns = Columns::compute(inner, self.processes);
-        let visible_rows = inner.height.saturating_sub(1) as usize; // header row
+        let processes: Vec<Process> = self.rows.iter().map(|r| r.process.clone()).collect();
+        let columns = Columns::compute(inner, &processes, self.compact);
+        let visible_rows = inner.height.saturating_sub(1 + u16::from(self.editing_filter.is_some())) as usize; // header row
         if visible_rows == 0 {
             return;
         }
-        let total = self.processes.len();
+        let total = self.rows.len();
         let offset = scroll_offset(self.selected, visible_rows, total);
 
         draw_header(buf, inner, &columns);
@@ -59,9 +64,12 @@ impl Widget for ProcTable<'_> {
             }
             let y = inner.y + 1 + row as u16;
             let selected = index == self.selected;
-            draw_row(buf, inner, y, &columns, &self.processes[index], self.mem, self.history, selected);
+            draw_row(buf, inner, y, &columns, &self.rows[index].process, &self.rows[index].prefix, self.mem, self.history, selected);
         }
 
+        if let Some(input) = self.editing_filter {
+            write_left(buf, inner.x, inner.bottom() - 1, &format!("filter: {input}_"), inner.width, inner.right(), Style::new().fg(theme::color(theme::TEXT)));
+        }
         draw_scrollbar(buf, area, offset, visible_rows, total);
     }
 }
@@ -74,9 +82,9 @@ impl ProcTable<'_> {
         Line::from(vec![
             Span::styled("³", Style::new().fg(theme::color(theme::HOTKEY))),
             Span::styled("proc", text),
-            Span::styled("  filter  reverse  tree  ", label),
+            Span::styled(format!("  filter{} reverse{} tree{}  ", if self.filter.is_empty() { String::new() } else { format!("[{}]", self.filter) }, if self.reverse { "*" } else { "" }, if self.tree { "*" } else { "" }), label),
             Span::styled("← ", label),
-            Span::styled(SORT_MODE.to_string(), text),
+            Span::styled(self.sort.to_string(), text),
             Span::styled(" →", label),
         ])
     }
@@ -87,14 +95,13 @@ impl ProcTable<'_> {
     fn bottom_title(&self, avail: usize) -> Line<'static> {
         let hotkey = Style::new().fg(theme::color(theme::HOTKEY));
         let text = Style::new().fg(theme::color(theme::TEXT));
-        let counter = format!("  {}/{}", self.selected + 1, self.processes.len());
+        let counter = format!("  {}/{}", if self.rows.is_empty() { 0 } else { self.selected + 1 }, self.rows.len());
         // (hotkey char, label) groups in display order, drop order = last first.
-        let groups: [(&str, &str); 5] = [
+        let groups: [(&str, &str); 4] = [
             ("↑", " select "),
             ("↓", ""),
-            ("", "  info  ↵ "),
-            ("", "terminate"),
-            ("", "  kill  signals"),
+            ("↵", " info "),
+            ("k", " signals"),
         ];
         let group_w = |g: &(&str, &str)| g.0.width() + g.1.width();
         let mut kept: Vec<&(&str, &str)> = groups.iter().collect();
@@ -137,9 +144,9 @@ struct Columns {
 }
 
 impl Columns {
-    fn compute(inner: Rect, processes: &[Process]) -> Columns {
+    fn compute(inner: Rect, processes: &[Process], compact: bool) -> Columns {
         let width = inner.width as usize;
-        const SPACING: usize = 6; // one space between the seven columns
+        let spacing: usize = if compact { 4 } else { 6 };
         const PID_W: usize = 7;
         const PCT_W: usize = 5;
         const CMD_MIN: usize = 8;
@@ -174,9 +181,9 @@ impl Columns {
         let mut prog = prog_min;
         let mut user = user_min;
         let mut spark = 0usize;
-        let mut command = CMD_MIN;
+        let mut command = if compact { 0 } else { CMD_MIN };
         let mut leftover = width
-            .saturating_sub(PID_W + PCT_W + SPACING + memb + prog + user + spark + command);
+            .saturating_sub(PID_W + PCT_W + spacing + memb + prog + user + spark + command);
 
         // Grow in priority order; everything left goes to the command text.
         let grow = |col: &mut usize, cap: usize, leftover: &mut usize| {
@@ -187,12 +194,14 @@ impl Columns {
         grow(&mut memb, memb_max, &mut leftover);
         grow(&mut prog, prog_max, &mut leftover);
         grow(&mut user, user_max, &mut leftover);
-        grow(&mut spark, SPARK_MAX, &mut leftover);
-        command += leftover;
+        if !compact {
+            grow(&mut spark, SPARK_MAX, &mut leftover);
+            command += leftover;
+        }
 
         // Narrow panel: shrink below the minimums, command first, so the
         // columns never overflow the border; writers also hard-clip.
-        while PID_W + PCT_W + SPACING + memb + prog + user + spark + command > width {
+        while PID_W + PCT_W + spacing + memb + prog + user + spark + command > width {
             if command > 1 {
                 command -= 1;
             } else if user > 1 {
@@ -225,10 +234,10 @@ fn draw_header(buf: &mut Buffer, inner: Rect, columns: &Columns) {
     let mut cursor = inner.x;
     cursor = write_right(buf, cursor, y, "Pid:", columns.pid, hard, style) + 1;
     cursor = write_left(buf, cursor, y, "Program:", columns.program, hard, style) + 1;
-    cursor = write_left(buf, cursor, y, "Command:", columns.command, hard, style) + 1;
+    if columns.command > 0 { cursor = write_left(buf, cursor, y, "Command:", columns.command, hard, style) + 1; }
     cursor = write_left(buf, cursor, y, "User:", columns.user, hard, style) + 1;
     cursor = write_right(buf, cursor, y, "MemB", columns.memb, hard, style) + 1;
-    cursor += columns.spark + 1; // no header over the sparkline column
+    if columns.spark > 0 { cursor += columns.spark + 1; } // no header over sparkline
     write_right(buf, cursor, y, "Mem%", columns.pct, hard, style);
 }
 
@@ -239,11 +248,14 @@ fn draw_row(
     y: u16,
     columns: &Columns,
     process: &Process,
+    prefix: &str,
     mem: &MemInfo,
     history: &ProcHistory,
     selected: bool,
 ) {
-    let base = if selected {
+    let base = if selected && theme::mode() == theme::ColorMode::Monochrome {
+        Style::new().add_modifier(Modifier::REVERSED)
+    } else if selected {
         Style::new()
             .fg(theme::color(theme::TEXT))
             .bg(theme::color(theme::SELECT_BG))
@@ -278,8 +290,8 @@ fn draw_row(
     let mut cursor = inner.x;
     let hard = inner.right();
     cursor = write_right(buf, cursor, y, &process.pid.to_string(), columns.pid, hard, base) + 1;
-    cursor = write_left(buf, cursor, y, &process.name, columns.program, hard, base.fg(theme::color(program_color))) + 1;
-    cursor = write_left(buf, cursor, y, &process.command, columns.command, hard, base.fg(theme::color(theme::TEXT))) + 1;
+    cursor = write_left(buf, cursor, y, &format!("{}{}", prefix, process.name), columns.program, hard, base.fg(theme::color(program_color))) + 1;
+    if columns.command > 0 { cursor = write_left(buf, cursor, y, &process.command, columns.command, hard, base.fg(theme::color(theme::TEXT))) + 1; }
     cursor = write_left(buf, cursor, y, &process.user, columns.user, hard, base.fg(theme::color(theme::TEXT))) + 1;
     cursor = write_right(
         buf,
@@ -294,7 +306,7 @@ fn draw_row(
         Some(samples) => sparkline::spark(samples, columns.spark as usize),
         None => " ".repeat(columns.spark as usize),
     };
-    cursor = write_left(buf, cursor, y, &spark, columns.spark, hard, base.fg(theme::color(program_color))) + 1;
+    if columns.spark > 0 { cursor = write_left(buf, cursor, y, &spark, columns.spark, hard, base.fg(theme::color(program_color))) + 1; }
     write_right(
         buf,
         cursor,
@@ -327,7 +339,7 @@ fn draw_scrollbar(buf: &mut Buffer, area: Rect, offset: usize, visible: usize, t
 }
 
 /// First visible row index so that the selected row stays on screen.
-fn scroll_offset(selected: usize, visible: usize, total: usize) -> usize {
+pub fn scroll_offset(selected: usize, visible: usize, total: usize) -> usize {
     let selected = selected.min(total.saturating_sub(1));
     let max_offset = total.saturating_sub(visible);
     if selected < visible {
@@ -376,5 +388,17 @@ fn write_right(buf: &mut Buffer, x: u16, y: u16, text: &str, max_w: u16, hard: u
 fn put(buf: &mut Buffer, x: u16, y: u16, sym: &str, style: Style) {
     if let Some(cell) = buf.cell_mut(Position { x, y }) {
         cell.set_symbol(sym).set_style(style);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn compact_hides_command_and_spark() {
+        let c = Columns::compute(Rect::new(0,0,45,20), &[], true);
+        assert_eq!((c.command, c.spark), (0,0));
+        let c = Columns::compute(Rect::new(0,0,120,20), &[], false);
+        assert!(c.command >= 8 && c.spark > 0);
     }
 }
