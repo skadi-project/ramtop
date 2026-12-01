@@ -109,7 +109,6 @@ MemFreeAgain: 1 kB
 
     #[test]
     fn ignores_unknown_and_malformed_lines() {
-        let info = parse(SAMPLE);
         // Only the specified fields were touched by the parser.
         assert_eq!(parse("MemTotal: 10 kB"), MemInfo { total: 10, ..MemInfo::default() });
         assert_eq!(parse(""), MemInfo::default());

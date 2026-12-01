@@ -14,6 +14,7 @@ use unicode_width::UnicodeWidthStr;
 use super::panel;
 use super::theme;
 use crate::data::meminfo::MemInfo;
+use crate::app::MemoryUnit;
 
 /// Returns the bar split into (filled, empty) parts so the caller can color
 /// them differently: `pct` is 0–100.
@@ -56,6 +57,7 @@ struct UsageBlock {
 /// The bottom-left panel: memory and swap summary with braille bars.
 pub struct UsagePanel<'a> {
     pub mem: &'a MemInfo,
+    pub unit: MemoryUnit,
     pub focused: bool,
 }
 
@@ -70,16 +72,24 @@ impl Widget for UsagePanel<'_> {
         let width = inner.width as usize;
         let slots = inner.height as usize / 2; // two lines per block
 
-        let mut blocks = usage_blocks(self.mem);
+        let mut blocks = usage_blocks(self.mem, self.unit);
         blocks.retain(|b| b.rank < slots as u8);
 
         let mut lines = Vec::with_capacity(blocks.len() * 2);
         for block in blocks {
-            let pad = width.saturating_sub(block.label.width() + block.value.width());
+            let available = width.saturating_sub(block.label.width());
+            let value = if block.value.width() > available {
+                let mut truncated = block.value.chars().take(available.saturating_sub(1)).collect::<String>();
+                if available > 0 { truncated.push('…'); }
+                truncated
+            } else {
+                block.value
+            };
+            let pad = width.saturating_sub(block.label.width() + value.width());
             lines.push(Line::from(vec![
                 Span::styled(block.label.to_string(), Style::new().fg(theme::color(theme::TEXT))),
                 Span::raw(" ".repeat(pad)),
-                Span::styled(block.value, Style::new().fg(theme::color(theme::TEXT))),
+                Span::styled(value, Style::new().fg(theme::color(theme::TEXT))),
             ]));
             let pct_str = format!("  {:.0}%  ", block.pct);
             let (filled, empty) = bar_parts(block.pct, width.saturating_sub(pct_str.width()));
@@ -96,7 +106,7 @@ impl Widget for UsagePanel<'_> {
 
 /// Blocks in display order (PROMT.md §7): Total, Used, Available, Cached,
 /// Buffers, Free, Swap. Ranks implement the hide order.
-fn usage_blocks(mem: &MemInfo) -> Vec<UsageBlock> {
+fn usage_blocks(mem: &MemInfo, unit: MemoryUnit) -> Vec<UsageBlock> {
     let total = mem.total;
     let pct_of = |part: u64| {
         if total == 0 {
@@ -113,28 +123,28 @@ fn usage_blocks(mem: &MemInfo) -> Vec<UsageBlock> {
     vec![
         UsageBlock {
             label: "Total:",
-            value: theme::format_size(total),
+            value: unit.format(total),
             pct: pct_of(mem.used()),
             color: theme::TEXT,
             rank: 0,
         },
         UsageBlock {
             label: "Used:",
-            value: theme::format_size(mem.used()),
+            value: unit.format(mem.used()),
             pct: pct_of(mem.used()),
             color: theme::USED,
             rank: 1,
         },
         UsageBlock {
             label: "Available:",
-            value: theme::format_size(mem.available),
+            value: unit.format(mem.available),
             pct: pct_of(mem.available),
             color: theme::AVAILABLE,
             rank: 2,
         },
         UsageBlock {
             label: "Cached:",
-            value: theme::format_size(mem.cached),
+            value: unit.format(mem.cached),
             pct: pct_of(mem.cached),
             color: theme::CACHED,
             rank: 3,
@@ -143,8 +153,8 @@ fn usage_blocks(mem: &MemInfo) -> Vec<UsageBlock> {
             label: "Swap:",
             value: format!(
                 "{} / {}",
-                theme::format_size(mem.swap_used()),
-                theme::format_size(mem.swap_total)
+                unit.format(mem.swap_used()),
+                unit.format(mem.swap_total)
             ),
             pct: swap_pct,
             color: theme::FREE,
@@ -152,14 +162,14 @@ fn usage_blocks(mem: &MemInfo) -> Vec<UsageBlock> {
         },
         UsageBlock {
             label: "Free:",
-            value: theme::format_size(mem.free),
+            value: unit.format(mem.free),
             pct: pct_of(mem.free),
             color: theme::FREE,
             rank: 5,
         },
         UsageBlock {
             label: "Buffers:",
-            value: theme::format_size(mem.buffers),
+            value: unit.format(mem.buffers),
             pct: pct_of(mem.buffers),
             color: theme::BUFFERS,
             rank: 6,
@@ -170,6 +180,34 @@ fn usage_blocks(mem: &MemInfo) -> Vec<UsageBlock> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn units_apply_to_all_values_without_changing_percentages() {
+        let mem = MemInfo { total: 2 * 1024 * 1024, available: 1024 * 1024,
+            swap_total: 1024 * 1024, swap_free: 512 * 1024, ..Default::default() };
+        let gib = usage_blocks(&mem, MemoryUnit::GiB);
+        let mib = usage_blocks(&mem, MemoryUnit::MiB);
+        assert_eq!(gib[0].value, "2.0 GiB");
+        assert_eq!(mib[0].value, "2048.0 MiB");
+        assert_eq!(mib[4].value, "512.0 MiB / 1024.0 MiB");
+        for (a, b) in gib.iter().zip(&mib) {
+            assert_eq!(a.pct, b.pct);
+            assert!(a.value.contains("GiB"));
+            assert!(b.value.contains("MiB"));
+        }
+    }
+
+    #[test]
+    fn narrow_usage_panel_keeps_borders_intact() {
+        let mem = MemInfo { total: 1024 * 1024 * 64, ..Default::default() };
+        let area = Rect::new(0, 0, 16, 20);
+        let mut buf = Buffer::empty(area);
+        UsagePanel { mem: &mem, unit: MemoryUnit::MiB, focused: false }.render(area, &mut buf);
+        assert!((1..area.width - 1).any(|x| buf[(x, 1)].symbol() == "…"));
+        for y in 1..area.height - 1 {
+            assert_eq!(buf[(area.width - 1, y)].symbol(), "│");
+        }
+    }
 
     #[test]
     fn full_bar_is_all_filled_cells() {

@@ -13,6 +13,7 @@ use super::panel;
 use super::sparkline::{braille, ramp_bits};
 use super::theme;
 use crate::data::meminfo::MemInfo;
+use crate::app::MemoryUnit;
 
 /// The top panel: RAM usage graph on top, swap mirrored below, a center
 /// line with the `ram ▲▼ swap` label, uptime at the bottom left and a
@@ -23,6 +24,7 @@ pub struct MemGraph<'a> {
     /// Swap usage percentages, oldest first.
     pub swap: &'a VecDeque<f32>,
     pub mem: &'a MemInfo,
+    pub unit: MemoryUnit,
     pub uptime_seconds: u64,
     pub interval_ms: u64,
     /// Current wall-clock time, `HH:MM:SS` (rendered into the title).
@@ -74,7 +76,7 @@ impl Widget for MemGraph<'_> {
             Style::new().fg(theme::color(theme::LABEL)),
         );
 
-        draw_value_box(buf, inner, self.mem);
+        draw_value_box(buf, inner, self.mem, self.unit);
     }
 }
 
@@ -96,6 +98,15 @@ mod tests {
 
     fn deque(values: &[f32]) -> VecDeque<f32> {
         values.iter().copied().collect()
+    }
+
+    #[test]
+    fn narrow_memory_box_does_not_overflow_or_panic() {
+        let mem = MemInfo { total: 1024 * 1024 * 16, ..Default::default() };
+        let area = Rect::new(0, 0, 15, 12);
+        let mut buf = Buffer::empty(area);
+        draw_value_box(&mut buf, area, &mem, MemoryUnit::MiB);
+        assert_eq!(buf, Buffer::empty(area));
     }
 
     #[test]
@@ -192,8 +203,8 @@ fn draw_center_line(buf: &mut Buffer, inner: Rect, center: usize) {
 }
 
 /// The nested frame on the right: `used / total` and the usage percentage.
-fn draw_value_box(buf: &mut Buffer, inner: Rect, mem: &MemInfo) {
-    let used_text = format!("{} / {}", theme::format_size(mem.used()), theme::format_size(mem.total));
+fn draw_value_box(buf: &mut Buffer, inner: Rect, mem: &MemInfo, unit: MemoryUnit) {
+    let used_text = format!("{} / {}", unit.format(mem.used()), unit.format(mem.total));
     let pct = if mem.total == 0 {
         0.0
     } else {
@@ -201,7 +212,7 @@ fn draw_value_box(buf: &mut Buffer, inner: Rect, mem: &MemInfo) {
     };
     let pct_text = format!("{pct:.1}%");
 
-    let box_w = (used_text.width() as u16 + 2).min(inner.width);
+    let box_w = used_text.width().max(pct_text.width()).saturating_add(2) as u16;
     let box_h = 4_u16;
     // The nested frame lives fully inside the RAM zone (rows 1..4 of the
     // inner area) and must not cover the center line: it needs an inner

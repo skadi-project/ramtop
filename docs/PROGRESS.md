@@ -252,3 +252,87 @@ Append-only journal of work on ramtop.
 - **Files:** src/main.rs, src/ui/mod.rs, src/ui/proc_table.rs, src/ui/theme.rs, Cargo.toml, README.md, docs/wiki/getting-started.md, docs/wiki/modules/theme.md, docs/wiki/modules/panels.md, docs/wiki/modules/core-app.md, docs/wiki/overview.md, docs/PLAN.md.
 - **Result / conclusion:** stage 7 confirmed; no 🚧 marker remains for its CLI, adaptive layout or theme configuration features.
 - **Next step:** update changelog and commit confirmed stages 5–7, then begin stage 8.
+
+## [2026-12-01] Stages 5–7 — commit
+- **Type:** commit
+- **What was done:** committed confirmed controls, overlays, adaptive layout, CLI options and theme configuration.
+- **Files:** confirmed implementation and documentation for stages 5–7; `.gitignore` remained unstaged as a pre-existing unrelated change.
+- **Result / conclusion:** commit `eed68a3` (`feat(app): complete controls overlays and adaptive CLI`).
+- **Next step:** begin stage 8 final polish and acceptance checks.
+
+## [2026-12-01] Stage 8 — start
+- **Type:** start
+- **What was done:** started final build, performance, terminal-restore, color-fallback, visual and documentation audit.
+- **Files:** docs/PLAN.md, docs/PROGRESS.md
+- **Result / conclusion:** final stage in progress; human reference screenshot is still required for the visual comparison.
+- **Next step:** run the complete acceptance checklist and record any necessary fixes.
+
+## [2026-12-01] Stage 8 — self-check
+- **Type:** self-check
+- **What was done:** ran the release build, strict Clippy, the default/all-features/no-default-features test matrix, CLI checks, headless PTY checks, panic restoration check, color-mode checks, CPU measurement and documentation audit. Removed one unused local in `src/data/meminfo.rs` that caused a test warning.
+- **Commands and results:** `cargo build --release` passed; `cargo clippy -- -D warnings` passed; `cargo clippy --all-features -- -D warnings` passed; `cargo test` passed after the cleanup; `cargo test --all-features` passed 58/58; `cargo test --no-default-features` passed 57/57; CLI `--help`/`--version` exited 0 and invalid options exited 1; PTY normal exit restored alternate screen, mouse capture and cursor; isolated panic harness exited 101 after restoring the terminal; truecolor emitted RGB SGR, unset `COLORTERM` emitted indexed SGR without RGB, and `--no-color` emitted no color SGR; CPU was approximately 1.4% over 5 seconds at a 1000 ms interval; 72 Markdown links had zero broken targets and 14 wiki pages had zero orphans.
+- **Warnings and limitations:** `cargo fmt --check` still reports pre-existing formatting differences in the codebase; no broad formatting change was made because formatting is outside this stage's requested scope. The reference btop++ screenshot remains unavailable, so visual equivalence was not claimed. CPU results are environment-specific.
+- **Files:** `src/data/meminfo.rs`, `README.md`, `docs/PLAN.md`, `docs/KNOWN_ISSUES.md`, `docs/PROGRESS.md`, `docs/wiki/README.md`, `docs/wiki/overview.md`, `docs/wiki/getting-started.md`.
+- **Result / conclusion:** all executable acceptance checks passed; active README/wiki/PLAN markers and statuses are consistent, with historical `🚧` text retained only in append-only journal entries.
+- **Next step:** submit stage 8 for human review; do not commit.
+
+## [2026-12-01] Stage 8 — submitted for review
+- **Type:** submitted for review
+- **What was done:** marked stage 8 as awaiting human review and documented the unavailable visual reference as a known limitation.
+- **Files:** `docs/PLAN.md`, `README.md`, `docs/KNOWN_ISSUES.md`, `docs/PROGRESS.md`, `docs/wiki/README.md`, `docs/wiki/overview.md`, `docs/wiki/getting-started.md`.
+- **Result / conclusion:** executable checks are green; visual comparison remains pending and is not claimed.
+- **Next step:** human review and confirmation or correction report; no commit.
+
+## [2026-12-01] Stage 8 — visual reference received
+- **Type:** change
+- **What was done:** received the btop++ reference screenshot and compared it with a live 180×50 terminal text capture of ramtop. Compared framing, memory/process presentation, title controls and process table; documented that CPU, disk and network panels in the reference are intentionally outside ramtop scope.
+- **Files:** docs/PLAN.md, docs/KNOWN_ISSUES.md, docs/PROGRESS.md, README.md, docs/wiki/README.md, docs/wiki/overview.md.
+- **Result / conclusion:** visual comparison is complete at the approved scope; pixel-level font/color equivalence is not claimed. Human visual review remains the final gate.
+- **Next step:** submit stage 8 for human visual review.
+
+## [2026-12-01] Stage 8 — confirmed
+- **Type:** confirmed
+- **What was done:** human confirmed the final stage after reviewing the supplied btop++ reference comparison and the completed acceptance checks.
+- **Files:** final code, README, wiki, PLAN.md, PROGRESS.md, KNOWN_ISSUES.md.
+- **Result / conclusion:** all planned stages are confirmed; the project is ready for finalization. The only retained limitation is environment-dependent CPU measurement and Linux pidfd availability.
+- **Next step:** finalize project documentation and create the final stage commit.
+
+## [2026-12-01] Project finalization — correction
+- **Type:** project finalization
+- **What was done:** corrected premature ready-for-use status and the promise of a commit. The human confirmed stage 8, not final project approval, and has not requested a commit.
+- **Result / conclusion:** all original stages are confirmed; final project approval and a separate explicit commit request remain outstanding. Existing changes remain uncommitted.
+- **Next step:** request final approval and propose a separate plan for the requested unit-switch feature.
+
+## [2026-12-01] Project finalization — approved
+- **Type:** project finalization
+- **What was done:** Human explicitly approved the original project and separately approved the memory unit toggle enhancement.
+- **Result / conclusion:** Original project approved; enhancement requires its own review.
+- **Next step:** Implement stage 9 without committing existing changes.
+
+## [2026-12-01] Stage 9 — start
+- **Type:** start
+- **What was done:** Recorded the separately approved memory unit toggle stage.
+- **Files:** docs/PLAN.md, docs/PROGRESS.md.
+- **Result / conclusion:** Stage 9 in progress.
+- **Next step:** Implement and verify the toggle.
+
+## [2026-12-01] Stage 9 — self-check and documentation
+- **Type:** self-check
+- **What was done:** Implemented session-only GiB/MiB switching with GiB default, modal/filter isolation and narrow display handling. Added conversion, focus, isolation, percentage and narrow-rendering tests. Updated README and wiki.
+- **Files:** src/app.rs, src/ui/bars.rs, src/ui/graph.rs, src/ui/mod.rs, src/ui/overlay.rs, README.md, docs/wiki/README.md, docs/wiki/overview.md, docs/wiki/guides/controls.md, docs/wiki/modules/panels.md.
+- **Result / conclusion:** cargo test (62 tests), cargo clippy --all-features -- -D warnings, and cargo build --release passed. Live tmux interaction confirmed GiB to MiB in mem and usage including swap; narrow panels may truncate values with an ellipsis and hide the nested frame.
+- **Next step:** Await human review; no commit.
+
+## [2026-12-01] Stage 9 — submitted for review
+- **Type:** submitted for review
+- **What was done:** Marked stage 9 awaiting human review.
+- **Files:** docs/PLAN.md, docs/PROGRESS.md.
+- **Result / conclusion:** Enhancement is not yet confirmed.
+- **Next step:** Await explicit human review.
+
+## [2026-12-01] Stage 9 — confirmed
+- **Type:** confirmed
+- **What was done:** Human confirmed the GiB/MiB unit toggle enhancement.
+- **Files:** src/app.rs, src/ui/bars.rs, src/ui/graph.rs, src/ui/mod.rs, src/ui/overlay.rs, README.md, docs/wiki, docs/PLAN.md.
+- **Result / conclusion:** `m` unit switching is confirmed; create the requested local commit.
+- **Next step:** inspect the staged scope and commit the enhancement.

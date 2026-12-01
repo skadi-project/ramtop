@@ -30,7 +30,7 @@
   - [x] `ui/mod.rs`: layout per PROMT.md §4 (mem-graph top ~30%, usage bottom-left ~40% width, proc bottom-right), min size 40×10 with "terminal too small" message
   - [x] `ui/panel.rs`: `panel(title_spans, focused) -> Block` helper (rounded, title spans, red hotkey digits ¹ ² ³)
 - **Affected files:** `Cargo.toml`, `src/main.rs`, `src/app.rs`, `src/event.rs`, `src/data/mod.rs`, `src/ui/mod.rs`, `src/ui/panel.rs`
-- **Wiki pages / README sections to create or update:** wiki skeleton + overview, getting-started (draft), root README draft (🚧)
+- **Wiki pages / README sections to create or update:** wiki skeleton + overview, getting-started (draft), root README draft
 - **Acceptance criterion:** `cargo run` shows three framed panels with correct layout and titles; `q`/`Esc`/`Ctrl+C` exits cleanly; panic restores terminal; resize redraws.
 - **Dependencies:** none
 
@@ -74,7 +74,7 @@
   - [x] `ui/proc_table.rs`: columns Pid|Program|Command|User|MemB|sparkline|Mem%, alignment, colors (user green / root muted; MemB size classes; Mem% gradient), sparkline per process, selection highlight `#2a2f4a`, vertical scrollbar, arrows in corners, bottom hints line, right-aligned numeric columns, Unicode-width truncation
   - [x] Clock and `- 1000ms +` in mem-graph title
 - **Affected files:** `src/ui/bars.rs`, `src/ui/sparkline.rs`, `src/ui/graph.rs`, `src/ui/proc_table.rs`, `src/ui/mod.rs`
-- **Wiki pages / README sections to create or update:** wiki `modules/` pages for the three panels, README capabilities (🚧)
+- **Wiki pages / README sections to create or update:** wiki `modules/` pages for the three panels, README capabilities
 - **Acceptance criterion:** visual comparison with PROMT.md §4 layout: real graphs, real bars, real process list sorted by memory descending; no byte-based truncation artifacts.
 - **Dependencies:** Stages 2, 3
 
@@ -118,19 +118,32 @@
 - **Dependencies:** Stage 6
 
 ### Stage 8. Final polish: visual check, clippy, tests, docs
-- **Status:** ⬜ not started
+- **Status:** ✅ confirmed
 - **Goal:** Meet all acceptance criteria of PROMT.md §13.
 - **Tasks:** (checklist)
-  - [ ] `cargo build --release`, `cargo clippy -- -D warnings`, `cargo test` — clean
-  - [ ] CPU load measurement at 1 s interval (target ≤ 1–2%)
-  - [ ] Visual comparison with reference (btop++ screenshot to be provided by human)
-  - [ ] Terminal restore check incl. panic path
-  - [ ] Truecolor / 256-color fallback check (COLORTERM unset)
-  - [ ] Finalize README (status, verified commands), wiki audit (no broken links, no 🚧), changelog
+  - [x] `cargo build --release`, strict Clippy, default/all-features/no-default-features tests — clean
+  - [x] CPU load measurement at 1 s interval (measured approximately 1.4% over 5 seconds in the current environment)
+  - [x] Compare supplied btop++ reference against a live 180×50 terminal capture; document deliberate scope differences and request human visual review
+  - [x] Terminal restore check including the panic path
+  - [x] Truecolor / 256-color fallback check (`COLORTERM` unset) and monochrome `--no-color` check
+  - [x] Finalize README consistency and audit wiki links, orphan pages and unfinished status markers
 - **Affected files:** docs, README, minor code fixes
 - **Wiki pages / README sections to create or update:** all — final audit
-- **Acceptance criterion:** PROMT.md §13 criteria 1–7 satisfied and demonstrated.
+- **Acceptance criterion:** PROMT.md §13 criteria 1–7 satisfied and demonstrated, including visual comparison with the reference.
 - **Dependencies:** Stages 1–7
+
+### Stage 9. Memory display unit toggle
+- **Status:** ✅ confirmed
+- **Goal:** Switch memory and swap display between GiB and MiB with the global `m` key.
+- **Tasks:**
+  - [x] Add session-only display mode without changing collected data or percentages.
+  - [x] Handle all panel focuses, filter editing and modal input correctly.
+  - [x] Test conversion, keyboard routing and narrow rendering; run checks and exercise the TUI.
+  - [x] Update controls and panel documentation.
+- **Affected files:** `src/app.rs`, `src/ui/`, README and relevant wiki and working documents.
+- **Wiki pages / README sections to update:** controls, panels, project status and usage.
+- **Acceptance criterion:** `m` switches memory and swap values in both panels, with no change to percentages; text input and modals do not toggle; selection resets on restart.
+- **Dependencies:** Stages 1–8, final project approval.
 
 ## Out of scope
 - Non-Linux platforms; external monitoring utilities; CPU/network graphs (btop has them, ramtop — memory only per PROMT.md).

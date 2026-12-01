@@ -12,6 +12,27 @@ use crate::data::history::{History, ProcHistory, GRAPH_CAPACITY, PROC_HISTORY_LE
 use crate::data::Snapshot;
 use crate::event::AppEvent;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MemoryUnit {
+    #[default]
+    GiB,
+    MiB,
+}
+
+impl MemoryUnit {
+    pub fn format(self, kib: u64) -> String {
+        let (divisor, suffix) = match self {
+            Self::GiB => (1024.0 * 1024.0, "GiB"),
+            Self::MiB => (1024.0, "MiB"),
+        };
+        format!("{:.1} {suffix}", kib as f64 / divisor)
+    }
+
+    fn toggle(self) -> Self {
+        match self { Self::GiB => Self::MiB, Self::MiB => Self::GiB }
+    }
+}
+
 /// Which of the three panels currently has keyboard focus.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Panel {
@@ -54,6 +75,7 @@ pub enum Overlay {
 }
 
 pub struct AppState {
+    pub memory_unit: MemoryUnit,
     /// Panel that receives keyboard input (selection etc.).
     pub focus: Panel,
     /// Set when the main loop should exit.
@@ -89,6 +111,7 @@ impl AppState {
         Self {
             // Keep the memory-consumption view visible when a small terminal
             // can show only one panel; keys 2/3 can replace it explicitly.
+            memory_unit: MemoryUnit::default(),
             focus: Panel::Mem,
             quit: false,
             interval_ms,
@@ -125,6 +148,7 @@ impl AppState {
         }
         match key.code {
             KeyCode::Char('q') | KeyCode::Esc => self.quit = true,
+            KeyCode::Char('m') if !key.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) => self.memory_unit = self.memory_unit.toggle(),
             KeyCode::Char('h') => self.overlay = Some(Overlay::Help { scroll: 0 }),
             KeyCode::Char('1') => self.focus = Panel::Mem,
             KeyCode::Char('2') => self.focus = Panel::Usage,
@@ -300,6 +324,36 @@ mod tests {
     }
     fn key(a: &mut AppState, k: KeyCode) { a.on_key(KeyEvent::new(k, KeyModifiers::NONE)); }
     fn ids(a: &AppState) -> Vec<u32> { a.rows.iter().map(|r| r.process.pid).collect() }
+    #[test]
+    fn memory_units_switch_globally_but_not_in_input_or_modals() {
+        let mut a = app();
+        assert_eq!(a.memory_unit, MemoryUnit::GiB);
+        for focus in [Panel::Mem, Panel::Usage, Panel::Proc] {
+            a.focus = focus;
+            let before = a.memory_unit;
+            key(&mut a, KeyCode::Char('m'));
+            assert_ne!(a.memory_unit, before);
+        }
+        a.focus = Panel::Proc;
+        key(&mut a, KeyCode::Char('f'));
+        key(&mut a, KeyCode::Char('m'));
+        assert_eq!(a.editing_filter.as_deref(), Some("m"));
+        assert_eq!(a.memory_unit, MemoryUnit::MiB);
+        key(&mut a, KeyCode::Esc);
+        key(&mut a, KeyCode::Char('h'));
+        key(&mut a, KeyCode::Char('m'));
+        assert_eq!(a.memory_unit, MemoryUnit::MiB);
+        assert_eq!(AppState::new(Arc::new(AtomicU64::new(1000))).memory_unit, MemoryUnit::GiB);
+    }
+
+    #[test]
+    fn memory_unit_conversion() {
+        assert_eq!(MemoryUnit::GiB.format(1024 * 1024), "1.0 GiB");
+        assert_eq!(MemoryUnit::MiB.format(1024 * 1024), "1024.0 MiB");
+        assert_eq!(MemoryUnit::MiB.format(512 * 1024), "512.0 MiB");
+        assert_eq!(MemoryUnit::GiB.format(0), "0.0 GiB");
+    }
+
     #[test]
     fn overlays_are_modal_and_require_confirmation() {
         let mut a = app();

@@ -94,6 +94,7 @@ pub fn render(frame: &mut Frame, app: &AppState) {
             ram,
             swap,
             mem,
+            unit: app.memory_unit,
             uptime_seconds: uptime,
             interval_ms: app.interval_ms(),
             clock: &clock,
@@ -104,6 +105,7 @@ pub fn render(frame: &mut Frame, app: &AppState) {
     frame.render_widget(
         bars::UsagePanel {
             mem,
+            unit: app.memory_unit,
             focused: app.focus == Panel::Usage,
         },
         usage_area,
