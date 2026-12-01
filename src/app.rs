@@ -32,8 +32,10 @@ pub struct AppState {
     #[allow(dead_code)] // consumed by the controls stage
     pub interval_ms: Arc<AtomicU64>,
     /// Latest snapshot received from the collector thread.
-    #[allow(dead_code)] // rendered by the panels stage
     pub data: Option<Snapshot>,
+    /// Index of the selected process in the display order.
+    #[allow(dead_code)] // consumed by the controls stage (keyboard/mouse)
+    pub selected: usize,
     /// Ring history of RAM usage percentages for the mem-graph.
     #[allow(dead_code)] // rendered by the panels stage
     pub ram_history: History,
@@ -52,6 +54,7 @@ impl AppState {
             quit: false,
             interval_ms,
             data: None,
+            selected: 0,
             ram_history: History::new(GRAPH_CAPACITY),
             swap_history: History::new(GRAPH_CAPACITY),
             proc_history: ProcHistory::new(PROC_HISTORY_LEN),
@@ -79,7 +82,13 @@ impl AppState {
     }
 
     /// Stores the latest collector snapshot and maintains the histories.
-    pub fn apply_snapshot(&mut self, snapshot: Snapshot) {
+    /// The process list is stored pre-sorted by memory descending — the
+    /// default display order (PROMT.md §8), so the UI never re-sorts.
+    pub fn apply_snapshot(&mut self, mut snapshot: Snapshot) {
+        snapshot
+            .processes
+            .sort_by(|a, b| b.rss_kib.cmp(&a.rss_kib).then(a.pid.cmp(&b.pid)));
+
         let alive: HashSet<u32> = snapshot.processes.iter().map(|p| p.pid).collect();
         self.ram_history.push(snapshot.ram_pct());
         self.swap_history.push(snapshot.swap_pct());
@@ -88,5 +97,11 @@ impl AppState {
         }
         self.proc_history.retain_pids(&alive);
         self.data = Some(snapshot);
+    }
+
+    /// Current collector interval (for the mem panel title).
+    pub fn interval_ms(&self) -> u64 {
+        self.interval_ms
+            .load(std::sync::atomic::Ordering::Relaxed)
     }
 }

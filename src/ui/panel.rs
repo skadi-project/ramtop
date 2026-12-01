@@ -21,23 +21,10 @@ pub fn panel(title: Line<'static>, focused: bool) -> Block<'static> {
         .title(title)
 }
 
-/// Title of the `¹mem` shape: a red superscript hotkey digit, then the name.
-fn hotkey_title(digit: &'static str, name: &'static str) -> Line<'static> {
-    Line::from(vec![
-        Span::styled(digit, Style::new().fg(theme::color(theme::HOTKEY))),
-        Span::styled(name, Style::new().fg(theme::color(theme::TEXT))),
-    ])
-}
-
-/// Titles of the three panels (PROMT.md §4); the digit is the focus hotkey.
-pub fn mem_title() -> Line<'static> {
-    hotkey_title("¹", "mem")
-}
-
+/// `²usage` — a red superscript hotkey digit, then the name.
 pub fn usage_title() -> Line<'static> {
-    hotkey_title("²", "usage")
-}
-
-pub fn proc_title() -> Line<'static> {
-    hotkey_title("³", "proc")
+    Line::from(vec![
+        Span::styled("²", Style::new().fg(theme::color(theme::HOTKEY))),
+        Span::styled("usage", Style::new().fg(theme::color(theme::TEXT))),
+    ])
 }

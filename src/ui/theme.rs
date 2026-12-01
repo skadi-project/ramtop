@@ -3,11 +3,6 @@
 //! All palette entries are RGB triples; `color()` converts them according to
 //! the active terminal color mode (truecolor / 256-color indexed /
 //! monochrome).
-//!
-//! `#![allow(dead_code)]` is temporary: the gradient, size formatting and
-//! part of the palette are consumed by the panels stage.
-
-#![allow(dead_code)]
 
 use std::env;
 use std::sync::OnceLock;
@@ -22,6 +17,7 @@ pub enum ColorMode {
     /// 256-color palette with nearest-color mapping.
     Indexed,
     /// No colors (`--no-color`, wired in the CLI stage): terminal defaults.
+    #[allow(dead_code)] // selected by --no-color in the CLI stage
     Monochrome,
 }
 

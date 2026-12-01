@@ -76,7 +76,7 @@ Append-only journal of work on ramtop.
 
 ## [2026-12-01 04:25] Stage 2 — commit
 - **Type:** commit
-- **What was done:** stage commit created. Issue found and fixed: an unrelated file `RePKG.exe` (3.9 MB Windows binary, not created by me, appeared in the repo root during stage 2) got included via `git add -A`. Per human decision: `git commit --amend` rewrote the commit without the file; `RePKG.exe` added to `.gitignore` (file kept on disk). Verified: `git show --stat HEAD` — 12 files, no `RePKG.exe`; `git status` — only the ignored binary remains untracked.
+- **What was done:** stage commit created. Issue found and fixed: an unrelated file `RePKG.exe` (3.9 MB Windows binary, not created by me, appeared in the repo root during stage 2) got included via `git add -A`. Per human decision: `git commit --amend` rewrote the commit without the file; `RePKG.exe` added to `.gitignore` (file kept on disk). Verified: `git show --stat HEAD` — 12 files, no `RePKG.exe`; `git status` — only the ignored binary remains untracked. **Final commit hash after amend: `96d0579`.**
 - **Files:** commit = code + docs of stage 2 (12 files).
 - **Result / conclusion:** stage 2 recorded in history cleanly; the unrelated binary stays untracked/ignored.
 - **Next step:** stage 3 — data: `/proc` parsers, collector thread, history, tests.
@@ -107,3 +107,43 @@ Append-only journal of work on ramtop.
 - **Files:** `docs/PLAN.md`, `docs/wiki/*`, `README.md`
 - **Result / conclusion:** stage 3 ✅ confirmed by human.
 - **Next step:** stage commit, then stage 4 (panels).
+
+## [2026-12-01 05:10] Stage 3 — commit
+- **Type:** commit
+- **What was done:** stage commit `c95b4dd` — `feat(data): collect memory and process data from /proc` (code + docs). `git add` with explicit paths (lesson from the RePKG.exe incident); `git status` clean afterwards.
+- **Files:** 16 files (see commit).
+- **Result / conclusion:** stage 3 recorded in history.
+- **Next step:** stage 4 — panels: usage, mem-graph, proc table.
+
+## [2026-12-01 04:35] Stage 4 — start
+- **Type:** start
+- **What was done:** set stage 4 status to 🔧 in PLAN.md.
+- **Result / conclusion:** implementation in progress.
+- **Next step:** braille primitives, mem graph, usage panel, proc table.
+
+## [2026-12-01 04:50] Stage 4 — implementation notes
+- **Type:** change
+- **What was done:** implemented `ui/bars.rs` (braille `bar_parts` + `UsagePanel` with hide-priority), `ui/sparkline.rs` (braille ramp `ramp_bits` up/down, `spark` windowed sparkline), `ui/graph.rs` (`MemGraph`: mirrored RAM/swap braille graph with per-cell gradient fill, center `ram ▲▼ swap` line, nested rounded `ram` value box, uptime, title with local clock and interval), `ui/proc_table.rs` (`ProcTable`: adaptive columns with hard minimums and shrink loop, right-edge hard clipping in writers, btop row coloring rules, selection highlight, scrollbar, adaptive bottom hints), rewrote `ui/mod.rs` (three-panel render wiring real Snapshot data, `wall_clock` via `libc::localtime_r`, too-small guard kept). Sorting moved into `apply_snapshot` (once per snapshot, PROMT §12). Removed temporary `#![allow(dead_code)]` from `ui/theme.rs`.
+- **Files:** `src/ui/{bars,sparkline,graph,proc_table,panel,mod}.rs`, `src/app.rs`.
+- **Result / conclusion:** fixes during self-check: `sample_at` index bug (graph was empty), multi-char `put()` truncation (value box text, uptime), UTC clock → local time, column squeeze on narrow panels (border corruption at 46×12), center-line label spacing.
+- **Next step:** self-check results and submission.
+
+## [2026-12-01 05:00] Stage 4 — self-check
+- **Type:** self-check
+- **What was done:** `cargo test` 43/43 ✅ (new: bar_parts, ramp/spark, sample_at), `cargo clippy -- -D warnings` ✅, release build ✅. Headless pty verification with pyte terminal emulation (new harnesses in /tmp/opencode): full 120×40 screen — 17/17 structural checks PASS (titles, clock local, interval, center label, value box centered `5.7 GiB / 62.7 GiB` + `9.1%`, uptime, usage blocks+bars, proc header alignment `Pid/Program/Command/User/MemB/Mem%`, column alignment script 3/3, sparklines live, scrollbar, hints+counter); resize 100→80 — 2/2 PASS (mem border 80, usage 40% = 32); narrow 46×12 — 6/6 PASS (graceful degradation, no border corruption, hints truncated); 39×9 — too-small guard message, app alive.
+- **Files:** docs: `docs/wiki/modules/panels.md` (new), `docs/wiki/README.md`, `docs/wiki/modules/core-app.md`, `docs/wiki/glossary.md`, `docs/KNOWN_ISSUES.md` (KI-1..KI-3), `docs/PLAN.md`.
+- **Result / conclusion:** stage tasks complete; all spec §6–§8 visual elements present with real data.
+- **Next step:** submit stage 4 for review.
+
+## [2026-12-01 05:10] Stage 4 — submitted for review
+- **Type:** submitted for review
+- **What was done:** checkpoint issued to the human. README capabilities updated (panel contents, still 🚧 until confirmation), wiki overview status updated.
+- **Result / conclusion:** awaiting human review.
+- **Next step:** on confirmation — commit, stage 5 (controls).
+
+## [2026-12-01 05:15] Stage 4 — confirmed
+- **Type:** confirmed
+- **What was done:** human confirmed stage 4 and paused the project ("на этом пока закончим"). PLAN.md → ✅; `wiki/modules/panels.md` → ✅; `wiki/README.md`, `wiki/overview.md` statuses (next: stage 5); changelog entry; README capabilities already reflect the panels (no 🚧 markers remained).
+- **Files:** `docs/PLAN.md`, `docs/PROGRESS.md`, `docs/wiki/modules/panels.md`, `docs/wiki/README.md`, `docs/wiki/overview.md`, `docs/wiki/changelog.md`
+- **Result / conclusion:** stage 4 ✅ confirmed by human; session paused.
+- **Next step:** stage commit; work resumes later with stage 5 (controls: selection, sorting, filter, tree, mouse).

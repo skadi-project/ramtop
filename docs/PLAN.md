@@ -64,15 +64,15 @@
 - **Dependencies:** Stage 1
 
 ### Stage 4. Panels: usage, mem-graph, proc table
-- **Status:** ⬜ not started
+- **Status:** ✅ confirmed
 - **Goal:** All three panels render real data exactly per PROMT.md §6–§8.
 - **Tasks:** (checklist)
-  - [ ] `ui/bars.rs`: horizontal braille bars (filled = category color, empty `#2a2a30`)
-  - [ ] `ui/sparkline.rs`: mini braille sparklines
-  - [ ] `ui/graph.rs`: mem-graph custom `Widget` — RAM on top / swap mirrored below, center line `ram ▲▼ swap`, braille 2×4, gradient column color, `up` uptime left-bottom, nested frame right with `14.6 GiB / 62.7 GiB` and %
-  - [ ] usage panel: Total/Used/Available/Cached/Buffers/Free/Swap blocks, value right-aligned, % + bar per block; hide order Buffers → Free → Swap when short
-  - [ ] `ui/proc_table.rs`: columns Pid|Program|Command|User|MemB|sparkline|Mem%, alignment, colors (user green / root muted; MemB size classes; Mem% gradient), sparkline per process, selection highlight `#2a2f4a`, vertical scrollbar, arrows in corners, bottom hints line, right-aligned numeric columns, Unicode-width truncation
-  - [ ] Clock and `- 1000ms +` in mem-graph title
+  - [x] `ui/bars.rs`: horizontal braille bars (filled = category color, empty `#2a2a30`)
+  - [x] `ui/sparkline.rs`: mini braille sparklines
+  - [x] `ui/graph.rs`: mem-graph custom `Widget` — RAM on top / swap mirrored below, center line `ram ▲▼ swap`, braille 2×4, gradient column color, `up` uptime left-bottom, nested frame right with `14.6 GiB / 62.7 GiB` and %
+  - [x] usage panel: Total/Used/Available/Cached/Buffers/Free/Swap blocks, value right-aligned, % + bar per block; hide order Buffers → Free → Swap when short
+  - [x] `ui/proc_table.rs`: columns Pid|Program|Command|User|MemB|sparkline|Mem%, alignment, colors (user green / root muted; MemB size classes; Mem% gradient), sparkline per process, selection highlight `#2a2f4a`, vertical scrollbar, arrows in corners, bottom hints line, right-aligned numeric columns, Unicode-width truncation
+  - [x] Clock and `- 1000ms +` in mem-graph title
 - **Affected files:** `src/ui/bars.rs`, `src/ui/sparkline.rs`, `src/ui/graph.rs`, `src/ui/proc_table.rs`, `src/ui/mod.rs`
 - **Wiki pages / README sections to create or update:** wiki `modules/` pages for the three panels, README capabilities (🚧)
 - **Acceptance criterion:** visual comparison with PROMT.md §4 layout: real graphs, real bars, real process list sorted by memory descending; no byte-based truncation artifacts.
